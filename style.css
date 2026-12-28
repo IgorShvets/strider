@@ -129,6 +129,28 @@ html, body {
 
 #content {
   height: calc(100% - 32px);
+  display: flex;
+}
+
+/* Три части рабочей области. Всё, что выходит за часть, обрезается. */
+.pane {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Разделитель между частями: тёмная линия со светлой фаской, тянется мышью */
+.splitter {
+  width: 3px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--color-divider-light);
+  border-right: 1px solid var(--color-divider-dark);
+  cursor: ew-resize;
+}
+
+.splitter:hover,
+.splitter.dragging {
+  background: var(--color-menu-hover-bg);
 }
 
 /* Раскладка окна настроек */

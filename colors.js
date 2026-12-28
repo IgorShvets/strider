@@ -38,6 +38,9 @@ const themes = {
     '--color-slider-track': '#1e1e1e',
     '--color-slider-thumb': '#4a4a4a',
     '--color-slider-thumb-hover': '#5a5a5a',
+
+    '--color-divider-dark': '#1a1a1a',
+    '--color-divider-light': '#4a4a4a',
   },
 };
 
