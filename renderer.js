@@ -1,3 +1,38 @@
+// Список файлов и папок в заданной панели. Папки первыми, внутри — по имени.
+function renderDirList(paneId, entries) {
+  const pane = document.getElementById(paneId);
+  pane.innerHTML = '';
+  if (!entries.length) return;
+  const list = document.createElement('ul');
+  list.className = 'dir-list';
+  entries.forEach((entry) => {
+    const li = document.createElement('li');
+    li.className = 'dir-list-item' + (entry.isDirectory ? ' dir' : '');
+    li.textContent = entry.name;
+    li.title = entry.isDirectory ? `${entry.name}/` : entry.name;
+    list.appendChild(li);
+  });
+  pane.appendChild(list);
+}
+
+// Шрифт всего приложения: CSS-переменная --app-font на корневом элементе
+function applyFont(family) {
+  if (family) document.documentElement.style.setProperty('--app-font', `"${family}", "Segoe UI", Tahoma, sans-serif`);
+  else document.documentElement.style.removeProperty('--app-font');
+}
+window.windowControls.onFontFamily(applyFont);
+
+// Размер шрифта всего приложения: CSS-переменная --app-font-size на корневом элементе
+function applyFontSize(size) {
+  if (size > 0) document.documentElement.style.setProperty('--app-font-size', `${size}px`);
+  else document.documentElement.style.removeProperty('--app-font-size');
+}
+window.windowControls.onFontSize(applyFontSize);
+
+// Левая колонка: каталог на уровень выше стартового; по центру: стартовый каталог
+window.windowControls.listStartupParent().then((entries) => renderDirList('pane-left', entries));
+window.windowControls.listStartup().then((entries) => renderDirList('pane-center', entries));
+
 document.getElementById('btn-minimize').addEventListener('click', () => window.windowControls.minimize());
 document.getElementById('btn-maximize').addEventListener('click', () => window.windowControls.maximize());
 document.getElementById('btn-close').addEventListener('click', () => window.windowControls.close());
@@ -41,6 +76,8 @@ function savePaneWidths() {
 
 // При запуске восстанавливаем ширины частей как в прошлой сессии
 window.windowControls.getSettings().then((s) => {
+  applyFont(s.fontFamily || '');
+  applyFontSize(s.fontSize || 0);
   if (Array.isArray(s.paneWidths) && s.paneWidths.length === 3) {
     document.querySelectorAll('.pane').forEach((p, i) => {
       p.style.flex = 'none';

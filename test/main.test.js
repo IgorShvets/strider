@@ -5,6 +5,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
+const realFs = require('fs');
 const MAIN_PATH = path.join(__dirname, '..', 'main.js');
 const SETTINGS_FILE = path.join(__dirname, '..', 'settings.json');
 
@@ -18,10 +19,16 @@ function loadMain({ settingsJson = null } = {}) {
   if (settingsJson !== null) files.set(SETTINGS_FILE, settingsJson);
   const fakeFs = {
     readFileSync: (p, enc) => {
-      if (!files.has(p)) { const e = new Error('ENOENT'); e.code = 'ENOENT'; throw e; }
-      return files.get(p);
+      // settings.json — только из подмены; остальные файлы (например шрифты) — с диска
+      if (p === SETTINGS_FILE) {
+        if (!files.has(p)) { const e = new Error('ENOENT'); e.code = 'ENOENT'; throw e; }
+        return files.get(p);
+      }
+      return realFs.readFileSync(p, enc);
     },
     writeFileSync: (p, data) => { files.set(p, data); },
+    readdirSync: realFs.readdirSync.bind(realFs),
+    existsSync: realFs.existsSync.bind(realFs),
   };
 
   const Module = require('module');
@@ -48,6 +55,8 @@ function makeElectronMock() {
       this.opacityValue = 1;
       this.maximized = false;
       this.destroyed = false;
+      this.sentMessages = [];
+      this.webContents = { send: (channel, ...args) => this.sentMessages.push({ channel, args }) };
       windows.push(this);
     }
     loadFile(file) { this.loadedFile = file; }
@@ -140,6 +149,101 @@ test('pick-directory возвращает путь или null при отмен
   assert.strictEqual(await pick(fakeEvent(null)), null);
   electron._setDialogResult({ canceled: false, filePaths: ['C:\\chosen'] });
   assert.strictEqual(await pick(fakeEvent(null)), 'C:\\chosen');
+});
+
+test('list-startup-parent отдаёт содержимое каталога-родителя стартового', async () => {
+  const { electron } = loadMain({ settingsJson: JSON.stringify({ startupDir: path.join(realFs.realpathSync.native(process.cwd()), 'test-catalog') + path.sep }) });
+  const list = electron._handle('list-startup-parent');
+  const entries = await list();
+  assert.ok(Array.isArray(entries));
+  // родитель test-catalog — корень проекта: там есть и папки, и файлы
+  assert.ok(entries.some((e) => e.isDirectory));
+  assert.ok(entries.some((e) => !e.isDirectory));
+  // папки первыми
+  const firstFileIdx = entries.findIndex((e) => !e.isDirectory);
+  entries.slice(0, firstFileIdx).forEach((e) => assert.ok(e.isDirectory));
+});
+
+test('list-startup отдаёт содержимое стартового каталога', async () => {
+  const { electron } = loadMain({ settingsJson: JSON.stringify({ startupDir: realFs.realpathSync.native(process.cwd()) }) });
+  const list = electron._handle('list-startup');
+  const entries = await list();
+  assert.ok(Array.isArray(entries));
+  // в корне проекта есть и папки, и файлы
+  assert.ok(entries.some((e) => e.isDirectory));
+  assert.ok(entries.some((e) => !e.isDirectory));
+  const firstFileIdx = entries.findIndex((e) => !e.isDirectory);
+  entries.slice(0, firstFileIdx).forEach((e) => assert.ok(e.isDirectory));
+});
+
+test('list-startup возвращает пустой список при недоступном каталоге', async () => {
+  const bad = process.platform === 'win32' ? 'Z:\\нет-такого-каталога' : '/нет-такого-каталога';
+  const { electron } = loadMain({ settingsJson: JSON.stringify({ startupDir: bad }) });
+  const list = electron._handle('list-startup');
+  assert.deepStrictEqual(await list(), []);
+});
+
+test('list-startup-parent показывает диски, когда стартовый каталог — корень диска (Windows)', { skip: process.platform !== 'win32' }, async () => {
+  const { electron } = loadMain({ settingsJson: JSON.stringify({ startupDir: 'C:\\' }) });
+  const entries = await electron._handle('list-startup-parent')();
+  assert.ok(Array.isArray(entries) && entries.length > 0, 'ожидаем список дисков');
+  assert.ok(entries.every((e) => e.isDirectory), 'диски — это папки');
+  assert.ok(entries.some((e) => e.name === 'C:'), 'ожидаем диск C:');
+});
+
+test('list-startup-parent показывает смонтированные точки на Linux при корневом стартовом каталоге', { skip: process.platform !== 'linux' }, async () => {
+  const { electron } = loadMain({ settingsJson: JSON.stringify({ startupDir: '/' }) });
+  const entries = await electron._handle('list-startup-parent')();
+  assert.ok(Array.isArray(entries) && entries.length > 0, 'ожидаем список точек монтирования');
+  assert.ok(entries.every((e) => e.isDirectory), 'все записи — папки');
+  assert.ok(entries.some((e) => e.name === '/'), 'ожидаем корень /');
+  assert.ok(entries.some((e) => e.name === require('os').homedir()), 'ожидаем домашнюю папку');
+});
+
+test('list-startup-parent возвращает пустой список при недоступном каталоге', async () => {
+  const bad = process.platform === 'win32' ? 'Z:\\нет-такого-каталога' : '/нет-такого-каталога';
+  const { electron } = loadMain({ settingsJson: JSON.stringify({ startupDir: bad }) });
+  const list = electron._handle('list-startup-parent');
+  assert.deepStrictEqual(await list(), []);
+});
+
+test('list-fonts отдаёт имена семейств из css-файлов папки fonts', async () => {
+  const { electron } = loadMain();
+  const fonts = await electron._handle('list-fonts')();
+  assert.ok(Array.isArray(fonts));
+  assert.ok(fonts.includes('Inter'), 'ожидаем Inter в списке шрифтов');
+});
+
+test('set-font-family сохраняет настройку и рассылает apply-font во все окна', () => {
+  const { electron, files } = loadMain();
+  electron._on('open-settings')(); // создаём окно настроек
+  electron._on('set-font-family')(null, 'Inter');
+  const saved = JSON.parse(files.get(SETTINGS_FILE));
+  assert.strictEqual(saved.fontFamily, 'Inter');
+  electron.windows.forEach((w) => {
+    const msg = w.sentMessages.find((m) => m.channel === 'apply-font');
+    assert.ok(msg, 'окно должно получить apply-font');
+    assert.deepStrictEqual(msg.args, ['Inter']);
+  });
+  // пустое значение сбрасывает шрифт на системный
+  electron._on('set-font-family')(null, '');
+  assert.strictEqual(JSON.parse(files.get(SETTINGS_FILE)).fontFamily, '');
+});
+
+test('set-font-size сохраняет настройку и рассылает apply-font-size во все окна', () => {
+  const { electron, files } = loadMain();
+  electron._on('open-settings')(); // создаём окно настроек
+  electron._on('set-font-size')(null, 16);
+  const saved = JSON.parse(files.get(SETTINGS_FILE));
+  assert.strictEqual(saved.fontSize, 16);
+  electron.windows.forEach((w) => {
+    const msg = w.sentMessages.find((m) => m.channel === 'apply-font-size');
+    assert.ok(msg, 'окно должно получить apply-font-size');
+    assert.deepStrictEqual(msg.args, [16]);
+  });
+  // нечисловое значение сбрасывает размер на 0 (по умолчанию из CSS)
+  electron._on('set-font-size')(null, 'abc');
+  assert.strictEqual(JSON.parse(files.get(SETTINGS_FILE)).fontSize, 0);
 });
 
 test('окно настроек создаётся один раз (синглтон)', () => {

@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
 let settingsWindow = null;
 
@@ -8,7 +9,7 @@ let settingsWindow = null;
 // При запуске всё восстанавливается как в прошлой сессии.
 const settingsFile = path.join(__dirname, 'settings.json');
 // Стартовый каталог по умолчанию — каталог, из которого запущена программа
-let appSettings = { opacity: 100, startupDir: process.cwd() };
+let appSettings = { opacity: 100, startupDir: process.cwd(), fontFamily: '', fontSize: 12 };
 try {
   Object.assign(appSettings, JSON.parse(fs.readFileSync(settingsFile, 'utf8')));
 } catch (_) {
@@ -70,6 +71,110 @@ ipcMain.handle('save-settings', (_e, patch) => {
   Object.assign(appSettings, patch);
   try { fs.writeFileSync(settingsFile, JSON.stringify(appSettings, null, 2)); } catch (_) {}
   return appSettings;
+});
+
+// файловые системы, которые не считаем «дисками» (виртуальные)
+const VIRTUAL_FS = new Set([
+  'proc', 'sysfs', 'devpts', 'devtmpfs', 'tmpfs', 'cgroup', 'cgroup2',
+  'overlay', 'autofs', 'binfmt_misc', 'debugfs', 'securityfs', 'pstore',
+  'tracefs', 'fusectl', 'configfs', 'mqueue', 'hugetlbfs', 'nsfs', 'ramfs',
+  'efivarfs', 'bpf', 'pipefs', 'rpc_pipefs', 'squashfs',
+]);
+
+// смонтированные точки (Linux): внешние диски и разделы — из /proc/mounts,
+// плюс всегда домашняя папка
+function listMountPoints() {
+  const seen = new Set();
+  const entries = [];
+  try {
+    const lines = fs.readFileSync('/proc/mounts', 'utf8').split('\n');
+    for (const line of lines) {
+      const parts = line.split(' ');
+      if (parts.length < 3) continue;
+      if (VIRTUAL_FS.has(parts[2])) continue;
+      const mountpoint = parts[1];
+      if (seen.has(mountpoint)) continue;
+      seen.add(mountpoint);
+      entries.push({ name: mountpoint, isDirectory: true });
+    }
+  } catch (_) {}
+  const home = os.homedir();
+  if (home && !seen.has(home)) entries.push({ name: home, isDirectory: true });
+  return entries.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// диски, доступные на этой машине (только Windows)
+function listDrives() {
+  const drives = [];
+  for (let code = 65; code <= 90; code++) {
+    const letter = String.fromCharCode(code);
+    try {
+      if (fs.existsSync(letter + ':\\')) drives.push({ name: letter + ':', isDirectory: true });
+    } catch (_) {}
+  }
+  return drives.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// Список файлов и папок каталога на уровень выше стартового.
+// Папки первыми, внутри — по имени.
+// Если стартовый каталог — корень файловой системы, выше него ничего нет:
+// на Windows показываем список дисков, на Linux — смонтированные точки.
+ipcMain.handle('list-startup-parent', () => {
+  try {
+    const start = path.resolve(appSettings.startupDir);
+    const isRoot = start.toLowerCase() === path.parse(start).root.toLowerCase();
+    if (isRoot && process.platform === 'win32') return listDrives();
+    if (isRoot && process.platform === 'linux') return listMountPoints();
+    const parent = path.dirname(start);
+    return fs.readdirSync(parent, { withFileTypes: true })
+      .map((d) => ({ name: d.name, isDirectory: d.isDirectory() }))
+      .sort((a, b) => (Number(b.isDirectory) - Number(a.isDirectory)) || a.name.localeCompare(b.name));
+  } catch (_) {
+    return [];
+  }
+});
+
+// Содержимое стартового каталога (центральный блок).
+// Папки первыми, внутри — по имени.
+ipcMain.handle('list-startup', () => {
+  try {
+    return fs.readdirSync(appSettings.startupDir, { withFileTypes: true })
+      .map((d) => ({ name: d.name, isDirectory: d.isDirectory() }))
+      .sort((a, b) => (Number(b.isDirectory) - Number(a.isDirectory)) || a.name.localeCompare(b.name));
+  } catch (_) {
+    return [];
+  }
+});
+
+// Список шрифтов приложения: имена семейств из css-файлов папки fonts
+ipcMain.handle('list-fonts', () => {
+  try {
+    const dir = path.join(__dirname, 'fonts');
+    const names = new Set();
+    fs.readdirSync(dir).filter((f) => f.endsWith('.css')).forEach((f) => {
+      const css = fs.readFileSync(path.join(dir, f), 'utf8');
+      const m = css.match(/font-family:\s*["']([^"']+)["']/);
+      if (m) names.add(m[1]);
+    });
+    return Array.from(names).sort();
+  } catch (_) {
+    return [];
+  }
+});
+
+// Выбор шрифта: сохраняем в настройки и применяем во всех окнах
+ipcMain.on('set-font-family', (_e, family) => {
+  appSettings.fontFamily = family || '';
+  try { fs.writeFileSync(settingsFile, JSON.stringify(appSettings, null, 2)); } catch (_) {}
+  BrowserWindow.getAllWindows().forEach((win) => win.webContents.send('apply-font', appSettings.fontFamily));
+});
+
+// Размер шрифта: сохраняем в настройки и применяем во всех окнах.
+// 0 — размер по умолчанию (12 px из CSS).
+ipcMain.on('set-font-size', (_e, size) => {
+  appSettings.fontSize = Number(size) || 0;
+  try { fs.writeFileSync(settingsFile, JSON.stringify(appSettings, null, 2)); } catch (_) {}
+  BrowserWindow.getAllWindows().forEach((win) => win.webContents.send('apply-font-size', appSettings.fontSize));
 });
 
 // Диалог выбора каталога: возвращает путь или null, если отменено

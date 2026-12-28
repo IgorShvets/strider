@@ -3,13 +3,18 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { makeWindow, evalScripts, tick } = require('./helpers');
 
-function setup({ settings = {}, pickResult = null } = {}) {
-  const calls = { saved: [], opacities: [] };
+function setup({ settings = {}, pickResult = null, fonts = ['Inter'] } = {}) {
+  const calls = { saved: [], opacities: [], fonts: [], fontSizes: [] };
   const controls = {
     getSettings: () => Promise.resolve(settings),
     saveSettings: (patch) => { calls.saved.push(patch); return Promise.resolve(patch); },
     setOpacity: (v) => { calls.opacities.push(v); },
     pickDirectory: () => Promise.resolve(pickResult),
+    listFonts: () => Promise.resolve(fonts),
+    setFontFamily: (f) => { calls.fonts.push(f); },
+    onFontFamily: () => {},
+    setFontSize: (s) => { calls.fontSizes.push(s); },
+    onFontSize: () => {},
     minimize: () => {}, maximize: () => {}, close: () => {}, openSettings: () => {},
   };
   const { window } = makeWindow('settings.html', { controls });
@@ -67,4 +72,46 @@ test('ручной ввод стартового каталога сохраня
   input.value = '  C:\\manual  ';
   input.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.strictEqual(JSON.stringify(calls.saved), JSON.stringify([{ startupDir: 'C:\\manual' }]));
+});
+
+test('список размеров шрифта наполняется, сохранённый размер выбирается', async () => {
+  const { window } = setup({ settings: { fontSize: 14 } });
+  await tick();
+  const select = window.document.getElementById('font-size-select');
+  const values = Array.from(select.options).map((o) => o.value);
+  assert.ok(values.includes('14'), 'ожидаем размер 14 в списке');
+  assert.strictEqual(select.value, '14');
+});
+
+test('выбор размера шрифта применяет CSS-переменную и сохраняет настройку', async () => {
+  const { window, calls } = setup();
+  await tick();
+  const select = window.document.getElementById('font-size-select');
+  select.value = '16';
+  select.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.deepStrictEqual(calls.fontSizes, [16]);
+  assert.strictEqual(window.document.documentElement.style.getPropertyValue('--app-font-size'), '16px');
+});
+
+test('список шрифтов наполняется из папки fonts + вариант «Системный»', async () => {
+  const { window } = setup({ fonts: ['Inter', 'PT Sans'] });
+  await tick();
+  const select = window.document.getElementById('font-select');
+  const values = Array.from(select.options).map((o) => o.value);
+  assert.deepStrictEqual(values, ['', 'Inter', 'PT Sans']);
+});
+
+test('выбор шрифта применяет CSS-переменную и сохраняет настройку', async () => {
+  const { window, calls } = setup({ fonts: ['Inter'] });
+  await tick();
+  const select = window.document.getElementById('font-select');
+  select.value = 'Inter';
+  select.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.deepStrictEqual(calls.fonts, ['Inter']);
+  const varValue = window.document.documentElement.style.getPropertyValue('--app-font');
+  assert.ok(varValue.includes('Inter'));
+  // сброс на системный шрифт убирает переменную
+  select.value = '';
+  select.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.strictEqual(window.document.documentElement.style.getPropertyValue('--app-font'), '');
 });

@@ -4,13 +4,18 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { makeWindow, evalScripts, tick } = require('./helpers');
 
-function setup({ settings = {} } = {}) {
+function setup({ settings = {}, entries = [] } = {}) {
   const saved = [];
   const controls = {
     getSettings: () => Promise.resolve(settings),
     saveSettings: (patch) => { saved.push(patch); return Promise.resolve(patch); },
     minimize: () => {}, maximize: () => {}, close: () => {},
     openSettings: () => {}, setOpacity: () => {}, pickDirectory: () => Promise.resolve(null),
+    listStartupParent: () => Promise.resolve(entries),
+    listStartup: () => Promise.resolve(entries),
+    onFontFamily: () => {},
+    setFontSize: () => {},
+    onFontSize: () => {},
   };
   const { window } = makeWindow('index.html', { controls });
   evalScripts(window, ['renderer.js']);
@@ -20,6 +25,25 @@ function setup({ settings = {} } = {}) {
 function mouse(window, el, type, clientX) {
   el.dispatchEvent(new window.MouseEvent(type, { clientX, bubbles: true }));
 }
+
+test('при запуске применяется сохранённый размер шрифта', async () => {
+  const { window } = setup({ settings: { fontSize: 14 } });
+  await tick();
+  assert.strictEqual(window.document.documentElement.style.getPropertyValue('--app-font-size'), '14px');
+});
+
+test('в центральной панели отображается содержимое стартового каталога', async () => {
+  const entries = [{ name: 'b.txt', isDirectory: false }, { name: 'sub', isDirectory: true }];
+  const { window } = setup({ entries });
+  await tick(window);
+  const items = Array.from(window.document.querySelectorAll('#pane-center .dir-list-item'));
+  assert.strictEqual(items.length, 2);
+  // порядок как пришёл из главного процесса; папка помечена классом dir
+  assert.strictEqual(items[0].textContent, 'b.txt');
+  assert.ok(!items[0].classList.contains('dir'));
+  assert.strictEqual(items[1].textContent, 'sub');
+  assert.ok(items[1].classList.contains('dir'));
+});
 
 test('перетаскивание первой линии двигает только две соседние части', () => {
   const { window } = setup();
@@ -106,6 +130,11 @@ test('при изменении размера окна ширины перес�
     saveSettings: () => Promise.resolve({}),
     minimize: () => {}, maximize: () => {}, close: () => {},
     openSettings: () => {}, setOpacity: () => {}, pickDirectory: () => Promise.resolve(null),
+    listStartupParent: () => Promise.resolve([]),
+    listStartup: () => Promise.resolve([]),
+    onFontFamily: () => {},
+    setFontSize: () => {},
+    onFontSize: () => {},
   };
   const { window } = makeWindow('index.html', { controls, contentWidth });
   evalScripts(window, ['renderer.js']);
@@ -148,6 +177,24 @@ test('клик по иконке меню (SVG внутри кнопки) отк
   assert.strictEqual(menu.classList.contains('hidden'), true);
 });
 
+test('левая колонка показывает файлы и папки из списка', async () => {
+  const { window } = setup({
+    entries: [
+      { name: 'beta', isDirectory: true },
+      { name: 'alpha', isDirectory: true },
+      { name: 'file_001.txt', isDirectory: false },
+    ],
+  });
+  await tick();
+  const items = Array.from(window.document.querySelectorAll('#pane-left .dir-list-item'));
+  assert.strictEqual(items.length, 3);
+  // порядок как пришёл из главного процесса; папки помечены классом dir
+  assert.strictEqual(items[0].textContent, 'beta');
+  assert.ok(items[0].classList.contains('dir'));
+  assert.strictEqual(items[2].textContent, 'file_001.txt');
+  assert.ok(!items[2].classList.contains('dir'));
+});
+
 test('пункт меню «Настройки» вызывает openSettings', () => {
   let opened = 0;
   const controls = {
@@ -156,6 +203,11 @@ test('пункт меню «Настройки» вызывает openSettings',
     minimize: () => {}, maximize: () => {}, close: () => {},
     openSettings: () => { opened++; }, setOpacity: () => {},
     pickDirectory: () => Promise.resolve(null),
+    listStartupParent: () => Promise.resolve([]),
+    listStartup: () => Promise.resolve([]),
+    onFontFamily: () => {},
+    setFontSize: () => {},
+    onFontSize: () => {},
   };
   const { window } = makeWindow('index.html', { controls });
   evalScripts(window, ['renderer.js']);

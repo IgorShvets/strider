@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'" />
   <title>Настройки</title>
+  <link rel="stylesheet" href="fonts/inter.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -36,6 +37,14 @@
         <div class="setting-row">
           <span class="setting-label">Прозрачность интерфейса</span>
           <input type="range" id="opacity-slider" min="30" max="100" value="30" />
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Шрифт</span>
+          <select id="font-select" class="setting-input"></select>
+        </div>
+        <div class="setting-row same-group">
+          <span class="setting-label">Размер шрифта</span>
+          <select id="font-size-select" class="setting-input"></select>
         </div>
       </section>
     </main>

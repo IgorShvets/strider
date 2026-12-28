@@ -35,7 +35,8 @@ test('preload экспонирует windowControls со всеми метода
   const { exposed } = loadPreload();
   assert.ok(exposed);
   const methods = ['minimize', 'maximize', 'close', 'openSettings',
-    'setOpacity', 'pickDirectory', 'getSettings', 'saveSettings'];
+    'setOpacity', 'pickDirectory', 'getSettings', 'saveSettings', 'listStartupParent',
+    'listStartup', 'listFonts', 'setFontFamily', 'onFontFamily', 'setFontSize', 'onFontSize'];
   methods.forEach((m) => assert.strictEqual(typeof exposed[m], 'function', `нет метода ${m}`));
 });
 
@@ -53,7 +54,15 @@ test('методы шлют правильные IPC-каналы', () => {
   exposed.pickDirectory();
   const s = exposed.getSettings();
   exposed.saveSettings({ opacity: 30 });
+  exposed.listStartupParent();
+  exposed.listStartup();
+  exposed.listFonts();
   assert.deepStrictEqual(invoked.map((i) => i.channel),
-    ['pick-directory', 'get-settings', 'save-settings']);
+    ['pick-directory', 'get-settings', 'save-settings', 'list-startup-parent', 'list-startup', 'list-fonts']);
+  exposed.setFontFamily('Inter');
+  exposed.setFontSize(14);
+  assert.deepStrictEqual(sent.map((s) => s.channel),
+    ['window-minimize', 'window-maximize', 'window-close', 'open-settings',
+      'set-opacity', 'set-font-family', 'set-font-size']);
   assert.deepStrictEqual(invoked[2].args, [{ opacity: 30 }]);
 });

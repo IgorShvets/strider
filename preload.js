@@ -9,4 +9,11 @@ contextBridge.exposeInMainWorld('windowControls', {
   pickDirectory: () => ipcRenderer.invoke('pick-directory'),
   getSettings: () => ipcRenderer.invoke('get-settings'),
   saveSettings: (patch) => ipcRenderer.invoke('save-settings', patch),
+  listStartupParent: () => ipcRenderer.invoke('list-startup-parent'),
+  listStartup: () => ipcRenderer.invoke('list-startup'),
+  listFonts: () => ipcRenderer.invoke('list-fonts'),
+  setFontFamily: (family) => ipcRenderer.send('set-font-family', family),
+  onFontFamily: (cb) => ipcRenderer.on('apply-font', (_e, family) => cb(family)),
+  setFontSize: (size) => ipcRenderer.send('set-font-size', size),
+  onFontSize: (cb) => ipcRenderer.on('apply-font-size', (_e, size) => cb(size)),
 });

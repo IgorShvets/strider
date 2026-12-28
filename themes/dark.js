@@ -43,4 +43,7 @@ window.THEMES.dark = {
 
   '--color-divider-dark': '#1a1a1a',
   '--color-divider-light': '#4a4a4a',
+
+  // едва видимая линия между группами настроек
+  '--color-setting-divider': '#383838',
 };
