@@ -18,7 +18,7 @@ function setup({ settings = {}, entries = [] } = {}) {
     onFontSize: () => {},
   };
   const { window } = makeWindow('index.html', { controls });
-  evalScripts(window, ['locales/ru.js', 'i18n.js', 'renderer.js']);
+  evalScripts(window, ['locales/ru.js', 'i18n.js', 'icons.js', 'renderer.js']);
   return { window, saved };
 }
 
@@ -137,7 +137,7 @@ test('при изменении размера окна ширины перес�
     onFontSize: () => {},
   };
   const { window } = makeWindow('index.html', { controls, contentWidth });
-  evalScripts(window, ['locales/ru.js', 'i18n.js', 'renderer.js']);
+  evalScripts(window, ['locales/ru.js', 'i18n.js', 'icons.js', 'renderer.js']);
 
   // фиксируем ширины перетаскиванием
   const splitter = window.document.getElementById('splitter-1');
@@ -210,7 +210,7 @@ test('пункт меню «Настройки» вызывает openSettings',
     onFontSize: () => {},
   };
   const { window } = makeWindow('index.html', { controls });
-  evalScripts(window, ['locales/ru.js', 'i18n.js', 'renderer.js']);
+  evalScripts(window, ['locales/ru.js', 'i18n.js', 'icons.js', 'renderer.js']);
   const item = window.document.querySelector('.menu-item[data-action="settings"]');
   item.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   assert.strictEqual(opened, 1);

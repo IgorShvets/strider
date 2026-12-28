@@ -35,7 +35,7 @@ test('тема dark задаёт цвета SVG-иконок', () => {
   const { window } = makeWindow('index.html');
   evalScripts(window, ['themes/dark.js']);
   assert.match(window.THEMES.dark['--color-icon-folder'], /^#/);
-  assert.match(window.THEMES.dark['--color-icon-json'], /^#/);
+  assert.match(window.THEMES.dark['--color-icon-configuration'], /^#/);
 });
 
 test('новая тема, добавленная в реестр, может быть применена', () => {

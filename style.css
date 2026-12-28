@@ -13,6 +13,29 @@ html, body {
   user-select: none;
 }
 
+/* Полоса прокрутки в цветах темы: тонкая, ненавязчивая */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-scrollbar-thumb);
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--color-scrollbar-track);
+}
+
 /* Заголовок: строгий, слегка выпуклый */
 #titlebar {
   display: flex;
@@ -193,10 +216,16 @@ html, body {
   background-color: var(--color-icon-folder);
 }
 
-.dir-icon-json {
-  -webkit-mask-image: url('icons/default/json.svg');
-  mask-image: url('icons/default/json.svg');
-  background-color: var(--color-icon-json);
+.dir-icon-configuration {
+  -webkit-mask-image: url('icons/default/configuration.svg');
+  mask-image: url('icons/default/configuration.svg');
+  background-color: var(--color-icon-configuration);
+}
+
+.dir-icon-txt {
+  -webkit-mask-image: url('icons/default/txt.svg');
+  mask-image: url('icons/default/txt.svg');
+  background-color: var(--color-icon-txt);
 }
 
 .dir-list-item:hover {

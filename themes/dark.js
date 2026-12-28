@@ -41,6 +41,11 @@ window.THEMES.dark = {
   '--color-slider-thumb': '#4a4a4a',
   '--color-slider-thumb-hover': '#5a5a5a',
 
+  // полоса прокрутки: сливается с фоном, бегунок едва заметен
+  '--color-scrollbar-track': '#2b2b2b',
+  '--color-scrollbar-thumb': '#454545',
+  '--color-scrollbar-thumb-hover': '#5a5a5a',
+
   '--color-divider-dark': '#1a1a1a',
   '--color-divider-light': '#4a4a4a',
 
@@ -49,5 +54,6 @@ window.THEMES.dark = {
 
   // цвета SVG-иконок (применяются через CSS-маски)
   '--color-icon-folder': '#c0c0c0',
-  '--color-icon-json': '#ffffff',
+  '--color-icon-txt': '#c0c0c0',
+  '--color-icon-configuration': '#ffffff',
 };

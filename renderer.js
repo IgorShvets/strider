@@ -11,9 +11,7 @@ function renderDirList(paneId, entries) {
     li.textContent = entry.name;
     li.title = entry.isDirectory ? `${entry.name}/` : entry.name;
     // Иконки красятся через CSS-маску цветом из темы оформления
-    const iconType = entry.isDirectory
-      ? 'folder'
-      : (/\.json$/i.test(entry.name) ? 'json' : null);
+    const iconType = entry.isDirectory ? 'folder' : iconTypeForFile(entry.name);
     if (iconType) {
       const icon = document.createElement('span');
       icon.className = `dir-icon dir-icon-${iconType}`;
