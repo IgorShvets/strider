@@ -6,4 +6,7 @@ contextBridge.exposeInMainWorld('windowControls', {
   close: () => ipcRenderer.send('window-close'),
   openSettings: () => ipcRenderer.send('open-settings'),
   setOpacity: (value) => ipcRenderer.send('set-opacity', value),
+  pickDirectory: () => ipcRenderer.invoke('pick-directory'),
+  getSettings: () => ipcRenderer.invoke('get-settings'),
+  saveSettings: (patch) => ipcRenderer.invoke('save-settings', patch),
 });

@@ -16,7 +16,31 @@ tabButtons.forEach((btn) => {
   });
 });
 
+// Значения настроек хранятся в settings.json (главный процесс).
+// При открытии окна загружаем то, что было в прошлой сессии.
+window.windowControls.getSettings().then((s) => {
+  document.getElementById('opacity-slider').value = 130 - Math.round(s.opacity * 100);
+  document.getElementById('startup-dir').value = s.startupDir || '';
+});
+
 // Прозрачность интерфейса (ползунок справа налево: слева — максимальная непрозрачность)
-document.getElementById('opacity-slider').addEventListener('input', (e) => {
+const opacitySlider = document.getElementById('opacity-slider');
+opacitySlider.addEventListener('input', (e) => {
   window.windowControls.setOpacity(130 - Number(e.target.value));
+});
+opacitySlider.addEventListener('change', (e) => {
+  window.windowControls.saveSettings({ opacity: 130 - Number(e.target.value) });
+});
+
+// Стартовый каталог: текстовое поле + кнопка «Обзор» с диалогом выбора
+const startupDirInput = document.getElementById('startup-dir');
+startupDirInput.addEventListener('change', (e) => {
+  window.windowControls.saveSettings({ startupDir: e.target.value.trim() });
+});
+document.getElementById('btn-browse-dir').addEventListener('click', async () => {
+  const dir = await window.windowControls.pickDirectory();
+  if (dir) {
+    startupDirInput.value = dir;
+    window.windowControls.saveSettings({ startupDir: dir });
+  }
 });

@@ -10,7 +10,11 @@
   <div id="titlebar">
     <span id="titlebar-title">НАСТРОЙКИ</span>
     <div id="titlebar-buttons">
-      <button id="btn-close" class="tb-btn tb-close" title="Закрыть">&#x2715;</button>
+      <button id="btn-close" class="tb-btn tb-close" title="Закрыть">
+        <svg class="win-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <path d="M4 4 L12 12 M12 4 L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+      </button>
     </div>
   </div>
   <div id="settings-layout">
@@ -19,7 +23,15 @@
       <button class="tab-btn" data-tab="appearance">Внешний вид</button>
     </nav>
     <main id="settings-content">
-      <section class="tab-panel" data-panel="main"></section>
+      <section class="tab-panel" data-panel="main">
+        <div class="setting-row">
+          <span class="setting-label">Стартовый каталог</span>
+          <span class="setting-control">
+            <input type="text" id="startup-dir" class="setting-input" />
+            <button id="btn-browse-dir" class="setting-btn" title="Выбрать каталог">Обзор...</button>
+          </span>
+        </div>
+      </section>
       <section class="tab-panel hidden" data-panel="appearance">
         <div class="setting-row">
           <span class="setting-label">Прозрачность интерфейса</span>
@@ -28,6 +40,7 @@
       </section>
     </main>
   </div>
+  <script src="themes/dark.js"></script>
   <script src="colors.js"></script>
   <script src="settings.js"></script>
 </body>

@@ -14,9 +14,11 @@ btnMenu.addEventListener('click', () => {
   toggleMenu(menu.classList.contains('hidden'));
 });
 
-// Закрытие по клику вне меню
+// Закрытие по клику вне меню.
+// ВАЖНО: клик по иконке (SVG внутри кнопки) даёт target = SVG, а не кнопку,
+// поэтому проверяем через contains — иначе меню мгновенно закрывается.
 document.addEventListener('click', (e) => {
-  if (!menu.classList.contains('hidden') && !menu.contains(e.target) && e.target !== btnMenu) {
+  if (!menu.classList.contains('hidden') && !menu.contains(e.target) && !btnMenu.contains(e.target)) {
     toggleMenu(false);
   }
 });
@@ -30,6 +32,23 @@ document.addEventListener('keydown', (e) => {
 // minLeft/minRight — минимальная дистанция от края окна до линии (пиксели).
 // Во время перетаскивания фиксируются все части: двигаются только две,
 // соседние с линией.
+// Ширины частей храним в settings.json (ключ paneWidths).
+function savePaneWidths() {
+  const widths = Array.from(document.querySelectorAll('.pane'))
+    .map((p) => Math.round(p.getBoundingClientRect().width));
+  window.windowControls.saveSettings({ paneWidths: widths });
+}
+
+// При запуске восстанавливаем ширины частей как в прошлой сессии
+window.windowControls.getSettings().then((s) => {
+  if (Array.isArray(s.paneWidths) && s.paneWidths.length === 3) {
+    document.querySelectorAll('.pane').forEach((p, i) => {
+      p.style.flex = 'none';
+      p.style.width = `${s.paneWidths[i]}px`;
+    });
+  }
+});
+
 function setupSplitter(splitter, leftPane, rightPane, minLeft, minRight) {
   splitter.addEventListener('mousedown', (e) => {
     e.preventDefault();
@@ -63,6 +82,7 @@ function setupSplitter(splitter, leftPane, rightPane, minLeft, minRight) {
       document.removeEventListener('mousemove', onMove);
       document.removeEventListener('mouseup', onUp);
       splitter.classList.remove('dragging');
+      savePaneWidths(); // запоминаем положение линий
     }
 
     document.addEventListener('mousemove', onMove);
@@ -72,6 +92,24 @@ function setupSplitter(splitter, leftPane, rightPane, minLeft, minRight) {
 
 const MIN_EDGE = 100; // линия не ближе 100 px к краю окна
 const MIN_CENTER = 100; // между линиями тоже не меньше 100 px
+
+// При изменении размера окна фиксированные ширины частей пересчитываются
+// пропорционально, с соблюдением минимума MIN_EDGE у каждой части.
+let lastContentW = document.getElementById('content').clientWidth;
+window.addEventListener('resize', () => {
+  const panes = Array.from(document.querySelectorAll('.pane'));
+  if (!panes[0].style.width) return; // ширины ещё не фиксированы — flex делит сам
+  const contentW = document.getElementById('content').clientWidth;
+  if (contentW === lastContentW) return;
+  const ratio = contentW / lastContentW;
+  lastContentW = contentW;
+  let widths = panes.map((p) => Math.max(MIN_EDGE, p.getBoundingClientRect().width * ratio));
+  // приводим сумму точно к ширине окна: разницу забираём у самой большой части
+  const diff = contentW - 6 - widths.reduce((a, b) => a + b, 0); // 6 px — две линии по 3 px
+  const maxI = widths.indexOf(Math.max(...widths));
+  widths[maxI] = Math.max(MIN_EDGE, widths[maxI] + diff);
+  panes.forEach((p, i) => { p.style.width = `${widths[i]}px`; });
+});
 
 setupSplitter(document.getElementById('splitter-1'),
   document.getElementById('pane-left'),
