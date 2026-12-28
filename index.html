@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'" />
+  <title>Strider</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="titlebar">
+    <span id="titlebar-title">STRIDER</span>
+    <span id="menu-wrap">
+      <button id="btn-menu" class="tb-btn tb-menu" title="Меню">&#9776;</button>
+      <ul id="menu" class="hidden">
+        <li class="menu-item" data-action="settings">Настройки</li>
+      </ul>
+    </span>
+    <div id="titlebar-buttons">
+      <button id="btn-minimize" class="tb-btn" title="Свернуть">&#x2013;</button>
+      <button id="btn-maximize" class="tb-btn" title="Развернуть">&#x25A1;</button>
+      <button id="btn-close" class="tb-btn tb-close" title="Закрыть">&#x2715;</button>
+    </div>
+  </div>
+  <div id="content"></div>
+  <script src="colors.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>

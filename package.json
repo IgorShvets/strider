@@ -1,0 +1,12 @@
+{
+  "name": "strider",
+  "version": "0.1.0",
+  "description": "Strider",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
+  }
+}

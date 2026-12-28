@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'" />
+  <title>Настройки</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="titlebar">
+    <span id="titlebar-title">НАСТРОЙКИ</span>
+    <div id="titlebar-buttons">
+      <button id="btn-close" class="tb-btn tb-close" title="Закрыть">&#x2715;</button>
+    </div>
+  </div>
+  <div id="settings-layout">
+    <nav id="settings-tabs">
+      <button class="tab-btn active" data-tab="main">Основной</button>
+      <button class="tab-btn" data-tab="appearance">Внешний вид</button>
+    </nav>
+    <main id="settings-content"></main>
+  </div>
+  <script src="colors.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>
