@@ -46,4 +46,8 @@ window.THEMES.dark = {
 
   // едва видимая линия между группами настроек
   '--color-setting-divider': '#383838',
+
+  // цвета SVG-иконок (применяются через CSS-маски)
+  '--color-icon-folder': '#c0c0c0',
+  '--color-icon-json': '#ffffff',
 };

@@ -31,6 +31,13 @@ test('файл темы dark регистрируется в реестре wind
   }
 });
 
+test('тема dark задаёт цвета SVG-иконок', () => {
+  const { window } = makeWindow('index.html');
+  evalScripts(window, ['themes/dark.js']);
+  assert.match(window.THEMES.dark['--color-icon-folder'], /^#/);
+  assert.match(window.THEMES.dark['--color-icon-json'], /^#/);
+});
+
 test('новая тема, добавленная в реестр, может быть применена', () => {
   const { window } = makeWindow('index.html');
   evalScripts(window, ['themes/dark.js', 'colors.js']);

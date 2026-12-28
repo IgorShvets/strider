@@ -18,7 +18,7 @@ function setup({ settings = {}, pickResult = null, fonts = ['Inter'] } = {}) {
     minimize: () => {}, maximize: () => {}, close: () => {}, openSettings: () => {},
   };
   const { window } = makeWindow('settings.html', { controls });
-  evalScripts(window, ['settings.js']);
+  evalScripts(window, ['locales/ru.js', 'i18n.js', 'settings.js']);
   return { window, calls };
 }
 

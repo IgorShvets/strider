@@ -35,7 +35,7 @@ window.windowControls.getSettings().then((s) => {
 window.windowControls.listFonts().then((fonts) => {
   const sys = document.createElement('option');
   sys.value = '';
-  sys.textContent = 'Системный';
+  sys.textContent = t('systemFont');
   fontSelect.appendChild(sys);
   fonts.forEach((f) => {
     const o = document.createElement('option');

@@ -10,6 +10,15 @@ function renderDirList(paneId, entries) {
     li.className = 'dir-list-item' + (entry.isDirectory ? ' dir' : '');
     li.textContent = entry.name;
     li.title = entry.isDirectory ? `${entry.name}/` : entry.name;
+    // Иконки красятся через CSS-маску цветом из темы оформления
+    const iconType = entry.isDirectory
+      ? 'folder'
+      : (/\.json$/i.test(entry.name) ? 'json' : null);
+    if (iconType) {
+      const icon = document.createElement('span');
+      icon.className = `dir-icon dir-icon-${iconType}`;
+      li.prepend(icon);
+    }
     list.appendChild(li);
   });
   pane.appendChild(list);

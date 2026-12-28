@@ -1,4 +1,7 @@
 const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+// Надписи главного процесса хранятся так же централизованно, как и в интерфейсе:
+// по одной папке locales/ на язык. Пока язык один — Russian.
+const strings = require('./locales/ru.js');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -181,9 +184,9 @@ ipcMain.on('set-font-size', (_e, size) => {
 ipcMain.handle('pick-directory', async (e) => {
   const win = BrowserWindow.fromWebContents(e.sender);
   const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-    title: 'Выбор стартового каталога',
+    title: strings.pickDialogTitle,
     properties: ['openDirectory', 'createDirectory'],
-    buttonLabel: 'Выбрать',
+    buttonLabel: strings.pickDialogButton,
   });
   return canceled || filePaths.length === 0 ? null : filePaths[0];
 });
