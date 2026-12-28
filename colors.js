@@ -34,6 +34,10 @@ const themes = {
     '--color-tab-active-bg': '#3d3d3d',
     '--color-tab-active-text': '#e8e8e8',
     '--color-tab-active-border': '#5a5a5a',
+
+    '--color-slider-track': '#1e1e1e',
+    '--color-slider-thumb': '#4a4a4a',
+    '--color-slider-thumb-hover': '#5a5a5a',
   },
 };
 

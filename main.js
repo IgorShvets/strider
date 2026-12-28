@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
 
 let settingsWindow = null;
+let currentOpacity = 1;
 
 function createWindow(file, width, height) {
   const win = new BrowserWindow({
@@ -15,6 +16,7 @@ function createWindow(file, width, height) {
   });
 
   win.loadFile(file);
+  win.setOpacity(currentOpacity);
   return win;
 }
 
@@ -40,6 +42,12 @@ ipcMain.on('window-maximize', (e) => {
 
 ipcMain.on('window-close', (e) => {
   BrowserWindow.fromWebContents(e.sender)?.close();
+});
+
+ipcMain.on('set-opacity', (_e, value) => {
+  // Прозрачность всего интерфейса: применяем ко всем окнам
+  currentOpacity = Math.min(1, Math.max(0.3, value / 100));
+  BrowserWindow.getAllWindows().forEach((win) => win.setOpacity(currentOpacity));
 });
 
 ipcMain.on('open-settings', () => {

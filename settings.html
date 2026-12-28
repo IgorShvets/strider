@@ -18,7 +18,15 @@
       <button class="tab-btn active" data-tab="main">Основной</button>
       <button class="tab-btn" data-tab="appearance">Внешний вид</button>
     </nav>
-    <main id="settings-content"></main>
+    <main id="settings-content">
+      <section class="tab-panel" data-panel="main"></section>
+      <section class="tab-panel hidden" data-panel="appearance">
+        <div class="setting-row">
+          <span class="setting-label">Прозрачность интерфейса</span>
+          <input type="range" id="opacity-slider" min="30" max="100" value="30" />
+        </div>
+      </section>
+    </main>
   </div>
   <script src="colors.js"></script>
   <script src="settings.js"></script>

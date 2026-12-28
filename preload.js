@@ -5,4 +5,5 @@ contextBridge.exposeInMainWorld('windowControls', {
   maximize: () => ipcRenderer.send('window-maximize'),
   close: () => ipcRenderer.send('window-close'),
   openSettings: () => ipcRenderer.send('open-settings'),
+  setOpacity: (value) => ipcRenderer.send('set-opacity', value),
 });
