@@ -92,6 +92,25 @@ test('на корне стрелка влево переводит фокус в
   assert.ok(leftItems[1].classList.contains('focused'));
 });
 
+test('«Курсор вправо» по умолчанию также срабатывает на пробел и Enter', async () => {
+  const entries = [{ name: 'a', isDirectory: true }];
+  const calls = [];
+  const { window } = setup({ settings: { startupDir: 'C:\\Users' }, entries, dirCalls: calls });
+  await tick();
+  const press = (code) => window.document.dispatchEvent(
+    new window.KeyboardEvent('keydown', { code, bubbles: true }));
+  // пробел: вход в каталог «a» из средней колонки
+  press('Space');
+  await tick();
+  assert.strictEqual(calls[0], 'C:\\Users\\a');
+  // поднялись обратно и вошли ещё раз — на этот раз по Enter
+  press('ArrowLeft');
+  await tick();
+  press('Enter');
+  await tick();
+  assert.strictEqual(calls[4], 'C:\\Users\\a');
+});
+
 test('при возврате в посещённый каталог курсор встаёт на запомненную позицию', async () => {
   const entries = [
     { name: 'z', isDirectory: false },

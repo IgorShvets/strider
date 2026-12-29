@@ -383,6 +383,11 @@ html, body {
   border-top: 1px solid var(--color-setting-divider);
 }
 
+/* убираем стандартную фокус-обводку браузера после клика по вкладке */
+.tab-btn:focus {
+  outline: none;
+}
+
 .tab-btn:hover {
   background: var(--color-menu-hover-bg);
   color: var(--color-menu-hover-text);
@@ -416,6 +421,15 @@ html, body {
   padding: 8px 0;
 }
 
+/* Заголовок подраздела настроек: приглушённый, капсом, с отступом сверху */
+.settings-section-title {
+  padding: 4px 0 6px;
+  font-size: calc(var(--app-font-size, 12px) - 1px);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--color-section-title);
+}
+
 /* Группы настроек отделены едва видимой горизонтальной линией.
    .same-group — строка той же группы, что и предыдущая (линии между ними нет) */
 .setting-row + .setting-row {
@@ -439,16 +453,22 @@ html, body {
   min-width: 0;
 }
 
+/* Группа привязок одного действия: сдержанная пунктирная рамка-конверт показывает,
+   что клавиши в ней — альтернативы друг другу, а не комбинация */
+.hotkey-slots {
+  padding: 3px 6px;
+  border: 1px dashed var(--color-border);
+  border-radius: 4px;
+}
+
 /* Слоты горячих клавиш: бейджи с клавишами; пустой слот — приглушённый */
 .hotkey-key {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 52px; /* фиксированная ширина, чтобы бейджи не скакали */
+  min-width: 52px; /* ширина подстраивается под длину названия клавиши, но не уже 52px */
   padding: 3px 8px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   border: 1px solid var(--color-btn-border);
   background: linear-gradient(to bottom,
     var(--color-btn-grad-top),
@@ -457,6 +477,24 @@ html, body {
   color: var(--color-btn-text);
   font-family: inherit;
   font-size: var(--app-font-size, 12px);
+}
+
+/* маленькая точка между бейджами: клавиши — альтернативы, а не комбинация */
+.hotkey-key + .hotkey-key {
+  position: relative;
+  margin-left: 8px; /* к flex-промежутку 6px итого 14px между бейджами */
+}
+
+.hotkey-key + .hotkey-key::before {
+  content: '';
+  position: absolute;
+  left: -8.5px; /* ровно в центре промежутка: gap 6px + margin 8px = 14px, точка 3px */
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 50%;
+  background: var(--color-border);
 }
 
 .hotkey-key.empty {

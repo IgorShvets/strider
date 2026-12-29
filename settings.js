@@ -121,7 +121,7 @@ document.getElementById('btn-browse-dir').addEventListener('click', async () => 
 // У каждого действия три слота для клавиш. Клик по слоту — захват следующего
 // нажатия. Если клавиша уже настроена на другое действие — предупреждаем
 // и ничего не меняем. Escape или клавиша-модификатор — отмена захвата.
-const DEFAULT_HOTKEYS = { cursorUp: ['ArrowUp'], cursorDown: ['ArrowDown'], cursorLeft: ['ArrowLeft'], cursorRight: ['ArrowRight'] };
+const DEFAULT_HOTKEYS = { cursorUp: ['ArrowUp'], cursorDown: ['ArrowDown'], cursorLeft: ['ArrowLeft', 'Backspace'], cursorRight: ['ArrowRight', 'Space', 'Enter'] };
 const SLOTS_PER_ACTION = 3;
 let hotkeys = {};
 let capturingSlot = null;
@@ -210,6 +210,21 @@ document.querySelectorAll('.hotkey-key').forEach((slot) => {
     capturingSlot = slot;
     slot.classList.add('capturing');
     slot.textContent = '…';
+  });
+  // Правый клик по значению — полностью убрать привязку клавиши в этой позиции
+  slot.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const container = slot.closest('.hotkey-slots');
+    const action = container.dataset.action;
+    const slotIndex = Array.prototype.indexOf.call(container.querySelectorAll('.hotkey-key'), slot);
+    if (!hotkeys[action] || !hotkeys[action][slotIndex]) return; // уже пусто — ничего не делаем
+    if (capturingSlot === slot) {
+      capturingSlot = null;
+      slot.classList.remove('capturing');
+    }
+    hotkeys[action] = hotkeys[action].map((k, i) => (i === slotIndex ? null : k));
+    window.windowControls.saveSettings({ hotkeys });
+    renderHotkeySlots();
   });
 });
 

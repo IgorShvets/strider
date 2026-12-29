@@ -60,7 +60,7 @@ test('кнопка сброса горячих клавиш возвращает
   assert.strictEqual(upSlots[1].textContent, '—');
   const saved = calls.saved[calls.saved.length - 1];
   assert.strictEqual(JSON.stringify(saved), JSON.stringify({
-    hotkeys: { cursorUp: ['ArrowUp', null, null], cursorDown: ['ArrowDown', null, null], cursorLeft: ['ArrowLeft', null, null], cursorRight: ['ArrowRight', null, null] },
+    hotkeys: { cursorUp: ['ArrowUp', null, null], cursorDown: ['ArrowDown', null, null], cursorLeft: ['ArrowLeft', 'Backspace', null], cursorRight: ['ArrowRight', 'Space', 'Enter'] },
   }));
 });
 

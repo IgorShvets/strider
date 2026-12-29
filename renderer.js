@@ -79,7 +79,7 @@ window.windowControls.listStartup().then((entries) => {
 // (по умолчанию ↑/↓, настраиваются в окне настроек), выходящий за видимую
 // область элемент подхватывается прокруткой.
 // Возвращает функцию focusByName(name) — установить рамку на элемент по имени.
-let listHotkeys = { cursorUp: ['ArrowUp'], cursorDown: ['ArrowDown'], cursorLeft: ['ArrowLeft'], cursorRight: ['ArrowRight'] };
+let listHotkeys = { cursorUp: ['ArrowUp'], cursorDown: ['ArrowDown'], cursorLeft: ['ArrowLeft', 'Backspace'], cursorRight: ['ArrowRight', 'Space', 'Enter'] };
 window.windowControls.getSettings().then((s) => {
   currentDir = s.startupDir || '';
   // объединяем с дефолтами: если в сохранённых настройках нет какого-то
