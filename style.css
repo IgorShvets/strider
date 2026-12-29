@@ -91,6 +91,12 @@ html, body {
   color: var(--color-btn-hover-text);
 }
 
+/* убираем стандартную фокус-обводку браузера: после клика по кнопке
+   она появлялась через раз и бросалась в глаза */
+.tb-btn:focus {
+  outline: none;
+}
+
 .tb-btn:active {
   background: linear-gradient(to bottom,
     var(--color-btn-active-grad-top),
