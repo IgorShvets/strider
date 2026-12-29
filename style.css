@@ -439,6 +439,39 @@ html, body {
   min-width: 0;
 }
 
+/* Слоты горячих клавиш: бейджи с клавишами; пустой слот — приглушённый */
+.hotkey-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px; /* фиксированная ширина, чтобы бейджи не скакали */
+  padding: 3px 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 1px solid var(--color-btn-border);
+  background: linear-gradient(to bottom,
+    var(--color-btn-grad-top),
+    var(--color-btn-grad-bottom));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  color: var(--color-btn-text);
+  font-family: inherit;
+  font-size: var(--app-font-size, 12px);
+}
+
+.hotkey-key.empty {
+  color: var(--color-setting-divider);
+  border-color: var(--color-border);
+  background: var(--color-menu-bg);
+  box-shadow: none;
+}
+
+/* Слот в режиме ожидания нажатия клавиши */
+.hotkey-key.capturing {
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
 .setting-input {
   width: 180px;
   max-width: 100%;

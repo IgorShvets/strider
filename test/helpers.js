@@ -18,6 +18,9 @@ function makeWindow(htmlFile, { controls = {}, paneWidthFallback = 331.333, cont
   const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true });
   const { window } = dom;
 
+  // jsdom не реализует scrollIntoView — стаб-заглушка
+  window.Element.prototype.scrollIntoView = function () {};
+
   window.Element.prototype.getBoundingClientRect = function () {
     const w = parseFloat(this.style && this.style.width) || paneWidthFallback;
     return { left: 0, top: 0, right: w, bottom: w, width: w, height: w, x: 0, y: 0 };

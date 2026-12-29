@@ -73,6 +73,10 @@ ipcMain.handle('get-settings', () => appSettings);
 ipcMain.handle('save-settings', (_e, patch) => {
   Object.assign(appSettings, patch);
   try { fs.writeFileSync(settingsFile, JSON.stringify(appSettings, null, 2)); } catch (_) {}
+  // Горячие клавиши мгновенно распространяем на все окна (главное + настройки)
+  if (patch.hotkeys) {
+    BrowserWindow.getAllWindows().forEach((win) => win.webContents.send('hotkeys-changed', patch.hotkeys));
+  }
   return appSettings;
 });
 

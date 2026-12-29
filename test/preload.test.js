@@ -36,7 +36,8 @@ test('preload экспонирует windowControls со всеми метода
   assert.ok(exposed);
   const methods = ['minimize', 'maximize', 'close', 'openSettings',
     'setOpacity', 'pickDirectory', 'getSettings', 'saveSettings', 'listStartupParent',
-    'listStartup', 'listFonts', 'setFontFamily', 'onFontFamily', 'setFontSize', 'onFontSize'];
+    'listStartup', 'listFonts', 'setFontFamily', 'onFontFamily', 'setFontSize', 'onFontSize',
+    'onHotkeysChanged'];
   methods.forEach((m) => assert.strictEqual(typeof exposed[m], 'function', `нет метода ${m}`));
 });
 

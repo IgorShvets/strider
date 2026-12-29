@@ -16,4 +16,5 @@ contextBridge.exposeInMainWorld('windowControls', {
   onFontFamily: (cb) => ipcRenderer.on('apply-font', (_e, family) => cb(family)),
   setFontSize: (size) => ipcRenderer.send('set-font-size', size),
   onFontSize: (cb) => ipcRenderer.on('apply-font-size', (_e, size) => cb(size)),
+  onHotkeysChanged: (cb) => ipcRenderer.on('hotkeys-changed', (_e, hotkeys) => cb(hotkeys)),
 });

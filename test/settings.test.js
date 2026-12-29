@@ -15,6 +15,7 @@ function setup({ settings = {}, pickResult = null, fonts = ['Inter'] } = {}) {
     onFontFamily: () => {},
     setFontSize: (s) => { calls.fontSizes.push(s); },
     onFontSize: () => {},
+    onHotkeysChanged: () => {},
     minimize: () => {}, maximize: () => {}, close: () => {}, openSettings: () => {},
   };
   const { window } = makeWindow('settings.html', { controls });
@@ -44,6 +45,23 @@ test('при открытии загружаются прошлые значен
   assert.strictEqual(window.document.getElementById('startup-dir').value, 'C:\\start');
   // в настройках прозрачность хранится в процентах; слайдер инвертирован (130 - значение)
   assert.strictEqual(window.document.getElementById('opacity-slider').value, '70');
+});
+
+test('кнопка сброса горячих клавиш возвращает значения по умолчанию', async () => {
+  const { window, calls } = setup({
+    settings: { hotkeys: { cursorUp: ['w', 's', 'q'], cursorDown: ['1', '2', '3'] } },
+  });
+  await tick();
+  const upSlots = window.document.querySelectorAll('.hotkey-slots[data-action="cursorUp"] .hotkey-key');
+  assert.strictEqual(upSlots[0].textContent, 'W');
+  assert.strictEqual(upSlots[1].textContent, 'S');
+  window.document.getElementById('btn-reset-hotkeys').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  assert.strictEqual(upSlots[0].textContent, '↑');
+  assert.strictEqual(upSlots[1].textContent, '—');
+  const saved = calls.saved[calls.saved.length - 1];
+  assert.strictEqual(JSON.stringify(saved), JSON.stringify({
+    hotkeys: { cursorUp: ['ArrowUp', null, null], cursorDown: ['ArrowDown', null, null] },
+  }));
 });
 
 test('ползунок прозрачности применяет и сохраняет значение', () => {

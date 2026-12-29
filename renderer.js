@@ -48,24 +48,31 @@ function baseNameOf(p) {
 // Левая колонка: каталог на уровень выше стартового; по центру: стартовый каталог
 window.windowControls.listStartupParent().then((entries) => {
   renderDirList('pane-left', entries);
-  // При запуске рамка-подсветка сразу встаёт на папку, указанную
-  // в настройках как стартовый каталог (если она есть в списке)
-  window.windowControls.getSettings().then((s) => {
-    if (s && s.startupDir) focusLeftItem(baseNameOf(s.startupDir));
-  });
 });
-window.windowControls.listStartup().then((entries) => renderDirList('pane-center', entries));
+window.windowControls.listStartup().then((entries) => {
+  renderDirList('pane-center', entries);
+  // При запуске рамка-подсветка сразу встаёт в средней колонке — на первом элементе
+  if (entries.length) focusCenterItem(entries[0].name);
+});
 
-// Рамка-подсветка в левой колонке: перемещается стрелками ↑/↓,
-// выходящий за видимую область элемент подхватывается прокруткой.
+// Рамка-подсветка в средней колонке: перемещается горячими клавишами из настроек
+// (по умолчанию ↑/↓, настраиваются в окне настроек), выходящий за видимую
+// область элемент подхватывается прокруткой.
 // Возвращает функцию focusByName(name) — установить рамку на элемент по имени.
+let listHotkeys = { cursorUp: ['ArrowUp'], cursorDown: ['ArrowDown'] };
+window.windowControls.getSettings().then((s) => { if (s.hotkeys) listHotkeys = s.hotkeys; });
+window.windowControls.onHotkeysChanged((h) => { listHotkeys = h; });
+
 function setupListFocusNavigation(paneId) {
   let index = -1;
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    // Сравниваем по event.code (физический код клавиши) — не зависит от раскладки
+    const up = (listHotkeys.cursorUp || []).includes(e.code);
+    const down = (listHotkeys.cursorDown || []).includes(e.code);
+    if (!up && !down) return;
     const items = document.querySelectorAll(`#${paneId} .dir-list-item`);
     if (!items.length) return;
-    index = e.key === 'ArrowDown'
+    index = down
       ? Math.min(index + 1, items.length - 1)
       : Math.max(index - 1, 0);
     items.forEach((item, i) => item.classList.toggle('focused', i === index));
@@ -85,7 +92,7 @@ function setupListFocusNavigation(paneId) {
     return false;
   };
 }
-const focusLeftItem = setupListFocusNavigation('pane-left');
+const focusCenterItem = setupListFocusNavigation('pane-center');
 
 document.getElementById('btn-minimize').addEventListener('click', () => window.windowControls.minimize());
 document.getElementById('btn-maximize').addEventListener('click', () => window.windowControls.maximize());

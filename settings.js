@@ -30,7 +30,10 @@ window.windowControls.getSettings().then((s) => {
   savedFontSize = s.fontSize || 0;
   applyFontSize(savedFontSize);
   populateFontSizeSelect(savedFontSize);
+  loadHotkeys(s.hotkeys);
 });
+
+window.windowControls.onHotkeysChanged(loadHotkeys);
 
 // Наполнение списка шрифтов: имена семейств из css-файлов папки fonts
 window.windowControls.listFonts().then((fonts) => {
@@ -113,3 +116,130 @@ document.getElementById('btn-browse-dir').addEventListener('click', async () => 
     window.windowControls.saveSettings({ startupDir: dir });
   }
 });
+
+// ===== Горячие клавиши =====
+// У каждого действия три слота для клавиш. Клик по слоту — захват следующего
+// нажатия. Если клавиша уже настроена на другое действие — предупреждаем
+// и ничего не меняем. Escape или клавиша-модификатор — отмена захвата.
+const DEFAULT_HOTKEYS = { cursorUp: ['ArrowUp'], cursorDown: ['ArrowDown'] };
+const SLOTS_PER_ACTION = 3;
+let hotkeys = {};
+let capturingSlot = null;
+
+// Привязки хранятся как event.code — физический код клавиши. Он не зависит
+// от раскладки системы: код один и тот же и при русской, и при английской
+// раскладке, поэтому клавиша работает при любой активной раскладке.
+const MODIFIER_CODES = new Set(['ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'CapsLock', 'NumLock', 'Escape']);
+const KEY_LABELS = {
+  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
+  Space: 'Space', Escape: 'Esc', Enter: 'Enter', Tab: 'Tab',
+  Backspace: 'Backspace', Delete: 'Del', Insert: 'Ins', Home: 'Home', End: 'End',
+  PageUp: 'PageUp', PageDown: 'PageDown',
+};
+
+// Соответствие русских букв физическим кодам QWERTY — для миграции старых
+// привязок, сохранённых как event.key в раскладке.
+const RU_CODE_MAP = {
+  'й': 'KeyQ', 'ц': 'KeyW', 'у': 'KeyE', 'к': 'KeyR', 'е': 'KeyT', 'н': 'KeyY',
+  'г': 'KeyU', 'ш': 'KeyI', 'щ': 'KeyO', 'з': 'KeyP', 'х': 'KeyBracketLeft',
+  'ъ': 'KeyBackslash', 'ф': 'KeyA', 'ы': 'KeyS', 'в': 'KeyD', 'а': 'KeyF',
+  'п': 'KeyG', 'р': 'KeyH', 'о': 'KeyJ', 'л': 'KeyK', 'д': 'KeyL',
+  'ж': 'KeySemicolon', 'э': 'KeyQuote', 'я': 'KeyZ', 'ч': 'KeyX',
+  'с': 'KeyC', 'м': 'KeyV', 'и': 'KeyB', 'т': 'KeyN', 'ь': 'KeyM',
+  'б': 'Comma', 'ю': 'Period',
+};
+
+// Миграция старого значения (event.key) в физический код (event.code).
+function toKeyCode(value) {
+  if (/^(Key|Digit|Arrow|Space|Escape|Enter|Tab|Backspace|Delete|Insert|Home|End|Page)/.test(value)) return value;
+  if (value.length === 1) {
+    const lower = value.toLowerCase();
+    if (RU_CODE_MAP[lower]) return RU_CODE_MAP[lower];
+    if (/[a-z]/.test(lower)) return 'Key' + value.toUpperCase();
+    if (/[0-9]/.test(value)) return 'Digit' + value;
+  }
+  return value;
+}
+
+function keyLabel(code) {
+  if (KEY_LABELS[code]) return KEY_LABELS[code];
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+  if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+  if (code.length === 1) return code.toUpperCase();
+  return code;
+}
+
+// Нормализация привязок: фиксированные три слота на действие, пустые — null.
+// Клик по слоту заменяет именно его значение, а не дописывает следующий.
+function normalizeHotkeys(h) {
+  const result = {};
+  Object.keys(DEFAULT_HOTKEYS).forEach((action) => {
+    const src = h && Array.isArray(h[action]) ? h[action] : DEFAULT_HOTKEYS[action];
+    result[action] = Array.from({ length: SLOTS_PER_ACTION }, (_, i) => {
+      return typeof src[i] === 'string' ? toKeyCode(src[i]) : null;
+    });
+  });
+  return result;
+}
+
+function loadHotkeys(h) {
+  hotkeys = normalizeHotkeys(h);
+  renderHotkeySlots();
+}
+
+function renderHotkeySlots() {
+  document.querySelectorAll('.hotkey-slots').forEach((container) => {
+    const bound = hotkeys[container.dataset.action] || [];
+    const slots = container.querySelectorAll('.hotkey-key');
+    slots.forEach((slot, i) => {
+      if (bound[i]) {
+        slot.textContent = keyLabel(bound[i]);
+        slot.classList.remove('empty');
+      } else {
+        slot.textContent = '—';
+        slot.classList.add('empty');
+      }
+    });
+  });
+}
+
+document.querySelectorAll('.hotkey-key').forEach((slot) => {
+  slot.addEventListener('click', () => {
+    if (capturingSlot === slot) return;
+    if (capturingSlot) capturingSlot.classList.remove('capturing');
+    capturingSlot = slot;
+    slot.classList.add('capturing');
+    slot.textContent = '…';
+  });
+});
+
+document.addEventListener('keydown', (e) => {
+  if (!capturingSlot) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const slot = capturingSlot;
+  capturingSlot = null;
+  slot.classList.remove('capturing');
+  // Escape или клавиша-модификатор — отмена без изменений
+  if (MODIFIER_CODES.has(e.code)) {
+    renderHotkeySlots();
+    return;
+  }
+  const container = slot.parentElement;
+  const action = container.dataset.action;
+  const slotIndex = Array.prototype.indexOf.call(container.querySelectorAll('.hotkey-key'), slot);
+  // Клавиша заменяет значение нажатого слота; если та же клавиша была
+  // на другом слоте того же действия — тот слот опустошается
+  hotkeys[action] = hotkeys[action].map((k, i) => (i === slotIndex ? e.code : (k === e.code ? null : k)));
+  window.windowControls.saveSettings({ hotkeys });
+  renderHotkeySlots();
+}, true);
+
+// Сброс горячих клавиш к значениям по умолчанию
+document.getElementById('btn-reset-hotkeys').addEventListener('click', () => {
+  hotkeys = normalizeHotkeys(null);
+  window.windowControls.saveSettings({ hotkeys });
+  renderHotkeySlots();
+});
+
+renderHotkeySlots();

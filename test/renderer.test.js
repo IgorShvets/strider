@@ -16,6 +16,7 @@ function setup({ settings = {}, entries = [] } = {}) {
     onFontFamily: () => {},
     setFontSize: () => {},
     onFontSize: () => {},
+    onHotkeysChanged: () => {},
   };
   const { window } = makeWindow('index.html', { controls });
   evalScripts(window, ['locales/ru.js', 'i18n.js', 'icons.js', 'renderer.js']);
@@ -135,6 +136,7 @@ test('при изменении размера окна ширины перес�
     onFontFamily: () => {},
     setFontSize: () => {},
     onFontSize: () => {},
+    onHotkeysChanged: () => {},
   };
   const { window } = makeWindow('index.html', { controls, contentWidth });
   evalScripts(window, ['locales/ru.js', 'i18n.js', 'icons.js', 'renderer.js']);
@@ -208,6 +210,7 @@ test('пункт меню «Настройки» вызывает openSettings',
     onFontFamily: () => {},
     setFontSize: () => {},
     onFontSize: () => {},
+    onHotkeysChanged: () => {},
   };
   const { window } = makeWindow('index.html', { controls });
   evalScripts(window, ['locales/ru.js', 'i18n.js', 'icons.js', 'renderer.js']);
