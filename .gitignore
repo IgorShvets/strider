@@ -3,3 +3,7 @@ electron-log.txt
 settings.json
 # Тестовые данные
 /test-catalog/
+# Иконки типов файлов (не трекировать)
+justTry/
+# Личный архив переписки (не трекировать)
+chat.md

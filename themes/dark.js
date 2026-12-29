@@ -46,14 +46,57 @@ window.THEMES.dark = {
   '--color-scrollbar-thumb': '#454545',
   '--color-scrollbar-thumb-hover': '#5a5a5a',
 
+  // курсор списка (навигация стрелками): рамка и подложка
+  '--color-list-selection-frame': '#7aa5d4',
+  '--color-list-selection-bg': 'rgba(122, 165, 212, 0.14)',
+
   '--color-divider-dark': '#1a1a1a',
   '--color-divider-light': '#4a4a4a',
 
   // едва видимая линия между группами настроек
   '--color-setting-divider': '#383838',
 
-  // цвета SVG-иконок (применяются через CSS-маски)
-  '--color-icon-folder': '#c0c0c0',
-  '--color-icon-txt': '#c0c0c0',
-  '--color-icon-configuration': '#ffffff',
+  // цвета SVG-иконок (применяются через CSS-маски):
+  // группы различимы, но приглушены, чтобы вписываться в тёмную тему
+  '--color-icon-folder': '#d19a66',        // тёплый янтарный
+  '--color-icon-configuration': '#b48ead', // приглушённая слива
+  '--color-icon-doc': '#82a8cc',           // приглушённый стальной синий
+  '--color-icon-epub': '#a8b8a0',           // приглушённый серо-оливковый
+
+  // медиа
+  '--color-icon-image': '#cd8b9f',           // приглушённая роза
+  '--color-icon-audio': '#a2bd7d',           // приглушённая зелень
+  '--color-icon-video': '#d18b6f',           // приглушённая терракота
+  '--color-icon-subtitles': '#bda0d0',       // приглушённый сиреневый
+
+  // архивы и хранение
+  '--color-icon-archive': '#b39055',         // приглушённая бронза
+  '--color-icon-backup': '#a0907d',          // приглушённый тауп
+  '--color-icon-diskimage': '#7ea8b8',       // приглушённый сланец
+  '--color-icon-torrent': '#8f7fae',         // приглушённый фиолетово-серый
+
+  // системы
+  '--color-icon-exe': '#95a5ae',             // холодный серый
+  '--color-icon-system': '#7d8ba1',          // тёмная сталь
+  '--color-icon-temp': '#9e9e9e',            // нейтральный серый
+  '--color-icon-log': '#a3a08f',              // серо-бежевый
+  '--color-icon-certkey': '#caa84e',          // старое золото
+
+  // разработка
+  '--color-icon-font': '#c99ac2',            // приглушённая мальва
+  '--color-icon-code': '#6ea8a0',            // приглушённая бирюза
+  '--color-icon-database': '#7f8fc9',        // приглушённый индиго
+  '--color-icon-webpage': '#9fc4d8',         // светлое небо
+  '--color-icon-template': '#a8b5c4',        // серо-голубой
+
+  // модели и чертежи
+  '--color-icon-model3d': '#9d8ec4',         // приглушённый фиолетовый
+  '--color-icon-cad': '#bfb56b',              // приглушённая хаки
+  '--color-icon-project': '#b5766d',          // приглушённый кирпичный
+
+  // данные и наука
+  '--color-icon-geo': '#6fae88',              // зелёный
+  '--color-icon-science': '#8fbfae',          // свежая бирюза
+  '--color-icon-medical': '#d67f7f',          // клинический красный
+  '--color-icon-gamemod': '#a06fb5',          // насыщеннее фиолетовый
 };

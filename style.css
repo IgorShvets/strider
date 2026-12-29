@@ -190,9 +190,36 @@ html, body {
   cursor: default;
 }
 
-.dir-list-item.dir {
-  color: var(--color-menu-hover-text);
-}
+/* Имя файла окрашено в цвет своей иконки (цвета — в темах) */
+.dir-list-item.name-folder { color: var(--color-icon-folder); }
+.dir-list-item.name-configuration { color: var(--color-icon-configuration); }
+.dir-list-item.name-doc { color: var(--color-icon-doc); }
+.dir-list-item.name-epub { color: var(--color-icon-epub); }
+.dir-list-item.name-image { color: var(--color-icon-image); }
+.dir-list-item.name-audio { color: var(--color-icon-audio); }
+.dir-list-item.name-video { color: var(--color-icon-video); }
+.dir-list-item.name-subtitles { color: var(--color-icon-subtitles); }
+.dir-list-item.name-archive { color: var(--color-icon-archive); }
+.dir-list-item.name-diskimage { color: var(--color-icon-diskimage); }
+.dir-list-item.name-exe { color: var(--color-icon-exe); }
+.dir-list-item.name-system { color: var(--color-icon-system); }
+.dir-list-item.name-font { color: var(--color-icon-font); }
+.dir-list-item.name-code { color: var(--color-icon-code); }
+.dir-list-item.name-database { color: var(--color-icon-database); }
+.dir-list-item.name-backup { color: var(--color-icon-backup); }
+.dir-list-item.name-webpage { color: var(--color-icon-webpage); }
+.dir-list-item.name-model3d { color: var(--color-icon-model3d); }
+.dir-list-item.name-cad { color: var(--color-icon-cad); }
+.dir-list-item.name-project { color: var(--color-icon-project); }
+.dir-list-item.name-certkey { color: var(--color-icon-certkey); }
+.dir-list-item.name-torrent { color: var(--color-icon-torrent); }
+.dir-list-item.name-log { color: var(--color-icon-log); }
+.dir-list-item.name-temp { color: var(--color-icon-temp); }
+.dir-list-item.name-geo { color: var(--color-icon-geo); }
+.dir-list-item.name-science { color: var(--color-icon-science); }
+.dir-list-item.name-medical { color: var(--color-icon-medical); }
+.dir-list-item.name-gamemod { color: var(--color-icon-gamemod); }
+.dir-list-item.name-template { color: var(--color-icon-template); }
 
 /* Иконки слева от названия; размер привязан к размеру шрифта.
    Рисуруются как CSS-маски, цвет берётся из темы оформления */
@@ -222,14 +249,84 @@ html, body {
   background-color: var(--color-icon-configuration);
 }
 
-.dir-icon-txt {
-  -webkit-mask-image: url('icons/default/txt.svg');
-  mask-image: url('icons/default/txt.svg');
-  background-color: var(--color-icon-txt);
+.dir-icon-doc {
+  -webkit-mask-image: url('icons/default/doc.svg');
+  mask-image: url('icons/default/doc.svg');
+  background-color: var(--color-icon-doc);
 }
+
+.dir-icon-epub {
+  -webkit-mask-image: url('icons/default/epub.svg');
+  mask-image: url('icons/default/epub.svg');
+  background-color: var(--color-icon-epub);
+}
+
+/* Иконки типов файлов (svg из icons/default/, цвет — из темы).
+   Состав групп задаётся в icons.js */
+.dir-icon-image,
+.dir-icon-audio,
+.dir-icon-video,
+.dir-icon-subtitles,
+.dir-icon-archive,
+.dir-icon-diskimage,
+.dir-icon-exe,
+.dir-icon-system,
+.dir-icon-font,
+.dir-icon-code,
+.dir-icon-database,
+.dir-icon-backup,
+.dir-icon-webpage,
+.dir-icon-model3d,
+.dir-icon-cad,
+.dir-icon-project,
+.dir-icon-certkey,
+.dir-icon-torrent,
+.dir-icon-log,
+.dir-icon-temp,
+.dir-icon-geo,
+.dir-icon-science,
+.dir-icon-medical,
+.dir-icon-gamemod,
+.dir-icon-template,
+.dir-icon-blank {
+  background-color: currentColor;
+}
+.dir-icon-blank { -webkit-mask-image: url('icons/default/blank.svg'); mask-image: url('icons/default/blank.svg'); }
+.dir-icon-image { -webkit-mask-image: url('icons/default/image.svg'); mask-image: url('icons/default/image.svg'); }
+.dir-icon-audio { -webkit-mask-image: url('icons/default/audio.svg'); mask-image: url('icons/default/audio.svg'); }
+.dir-icon-video { -webkit-mask-image: url('icons/default/video.svg'); mask-image: url('icons/default/video.svg'); }
+.dir-icon-subtitles { -webkit-mask-image: url('icons/default/subtitles.svg'); mask-image: url('icons/default/subtitles.svg'); }
+.dir-icon-archive { -webkit-mask-image: url('icons/default/archive.svg'); mask-image: url('icons/default/archive.svg'); }
+.dir-icon-diskimage { -webkit-mask-image: url('icons/default/diskimage.svg'); mask-image: url('icons/default/diskimage.svg'); }
+.dir-icon-exe { -webkit-mask-image: url('icons/default/exe.svg'); mask-image: url('icons/default/exe.svg'); }
+.dir-icon-system { -webkit-mask-image: url('icons/default/system.svg'); mask-image: url('icons/default/system.svg'); }
+.dir-icon-font { -webkit-mask-image: url('icons/default/font.svg'); mask-image: url('icons/default/font.svg'); }
+.dir-icon-code { -webkit-mask-image: url('icons/default/code.svg'); mask-image: url('icons/default/code.svg'); }
+.dir-icon-database { -webkit-mask-image: url('icons/default/database.svg'); mask-image: url('icons/default/database.svg'); }
+.dir-icon-backup { -webkit-mask-image: url('icons/default/backup.svg'); mask-image: url('icons/default/backup.svg'); }
+.dir-icon-webpage { -webkit-mask-image: url('icons/default/webpage.svg'); mask-image: url('icons/default/webpage.svg'); }
+.dir-icon-model3d { -webkit-mask-image: url('icons/default/model3d.svg'); mask-image: url('icons/default/model3d.svg'); }
+.dir-icon-cad { -webkit-mask-image: url('icons/default/cad.svg'); mask-image: url('icons/default/cad.svg'); }
+.dir-icon-project { -webkit-mask-image: url('icons/default/project.svg'); mask-image: url('icons/default/project.svg'); }
+.dir-icon-certkey { -webkit-mask-image: url('icons/default/certkey.svg'); mask-image: url('icons/default/certkey.svg'); }
+.dir-icon-torrent { -webkit-mask-image: url('icons/default/torrent.svg'); mask-image: url('icons/default/torrent.svg'); }
+.dir-icon-log { -webkit-mask-image: url('icons/default/log.svg'); mask-image: url('icons/default/log.svg'); }
+.dir-icon-temp { -webkit-mask-image: url('icons/default/temp.svg'); mask-image: url('icons/default/temp.svg'); }
+.dir-icon-geo { -webkit-mask-image: url('icons/default/geo.svg'); mask-image: url('icons/default/geo.svg'); }
+.dir-icon-science { -webkit-mask-image: url('icons/default/science.svg'); mask-image: url('icons/default/science.svg'); }
+.dir-icon-medical { -webkit-mask-image: url('icons/default/medical.svg'); mask-image: url('icons/default/medical.svg'); }
+.dir-icon-gamemod { -webkit-mask-image: url('icons/default/gamemod.svg'); mask-image: url('icons/default/gamemod.svg'); }
+.dir-icon-template { -webkit-mask-image: url('icons/default/template.svg'); mask-image: url('icons/default/template.svg'); }
 
 .dir-list-item:hover {
   background: var(--color-menu-hover-bg);
+}
+
+/* Рамка-подсветка: перемещается по списку стрелками ↑/↓ (цвет — в темах) */
+.dir-list-item.focused {
+  outline: 2px solid var(--color-list-selection-frame);
+  outline-offset: -2px;
+  background: var(--color-list-selection-bg);
 }
 
 /* Разделитель между частями: тёмная линия со светлой фаской, тянется мышью */

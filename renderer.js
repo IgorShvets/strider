@@ -7,11 +7,13 @@ function renderDirList(paneId, entries) {
   list.className = 'dir-list';
   entries.forEach((entry) => {
     const li = document.createElement('li');
-    li.className = 'dir-list-item' + (entry.isDirectory ? ' dir' : '');
+    // Иконки и имена групп файлов красятся цветом из темы оформления
+    const iconType = entry.isDirectory ? 'folder' : iconTypeForFile(entry.name);
+    li.className = 'dir-list-item'
+      + (iconType ? ` name-${iconType}` : '')
+      + (entry.isDirectory ? ' dir' : '');
     li.textContent = entry.name;
     li.title = entry.isDirectory ? `${entry.name}/` : entry.name;
-    // Иконки красятся через CSS-маску цветом из темы оформления
-    const iconType = entry.isDirectory ? 'folder' : iconTypeForFile(entry.name);
     if (iconType) {
       const icon = document.createElement('span');
       icon.className = `dir-icon dir-icon-${iconType}`;
@@ -36,9 +38,54 @@ function applyFontSize(size) {
 }
 window.windowControls.onFontSize(applyFontSize);
 
+// Имя папки/файла из пути: разбираем и Windows-разделители, и Unix-слэши
+function baseNameOf(p) {
+  const s = String(p || '').replace(/[\\/]+$/, '');
+  const i = Math.max(s.lastIndexOf('\\'), s.lastIndexOf('/'));
+  return i >= 0 ? s.slice(i + 1) : s;
+}
+
 // Левая колонка: каталог на уровень выше стартового; по центру: стартовый каталог
-window.windowControls.listStartupParent().then((entries) => renderDirList('pane-left', entries));
+window.windowControls.listStartupParent().then((entries) => {
+  renderDirList('pane-left', entries);
+  // При запуске рамка-подсветка сразу встаёт на папку, указанную
+  // в настройках как стартовый каталог (если она есть в списке)
+  window.windowControls.getSettings().then((s) => {
+    if (s && s.startupDir) focusLeftItem(baseNameOf(s.startupDir));
+  });
+});
 window.windowControls.listStartup().then((entries) => renderDirList('pane-center', entries));
+
+// Рамка-подсветка в левой колонке: перемещается стрелками ↑/↓,
+// выходящий за видимую область элемент подхватывается прокруткой.
+// Возвращает функцию focusByName(name) — установить рамку на элемент по имени.
+function setupListFocusNavigation(paneId) {
+  let index = -1;
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    const items = document.querySelectorAll(`#${paneId} .dir-list-item`);
+    if (!items.length) return;
+    index = e.key === 'ArrowDown'
+      ? Math.min(index + 1, items.length - 1)
+      : Math.max(index - 1, 0);
+    items.forEach((item, i) => item.classList.toggle('focused', i === index));
+    items[index].scrollIntoView({ block: 'nearest' });
+    e.preventDefault();
+  });
+  return function focusByName(name) {
+    const items = document.querySelectorAll(`#${paneId} .dir-list-item`);
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].textContent === name) {
+        index = i;
+        items.forEach((item, j) => item.classList.toggle('focused', j === index));
+        items[i].scrollIntoView({ block: 'nearest' });
+        return true;
+      }
+    }
+    return false;
+  };
+}
+const focusLeftItem = setupListFocusNavigation('pane-left');
 
 document.getElementById('btn-minimize').addEventListener('click', () => window.windowControls.minimize());
 document.getElementById('btn-maximize').addEventListener('click', () => window.windowControls.maximize());
