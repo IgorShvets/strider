@@ -122,18 +122,38 @@ function listDrives() {
   return drives.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-// Список файлов и папок каталога на уровень выше стартового.
+// Список файлов и папок каталога на уровень выше заданного.
 // Папки первыми, внутри — по имени.
-// Если стартовый каталог — корень файловой системы, выше него ничего нет:
+// Если каталог — корень файловой системы, выше него ничего нет:
 // на Windows показываем список дисков, на Linux — смонтированные точки.
-ipcMain.handle('list-startup-parent', () => {
+function listParentOfDir(dir) {
+  const raw = String(dir || '');
+  if (!raw) return [];
   try {
-    const start = path.resolve(appSettings.startupDir);
-    const isRoot = start.toLowerCase() === path.parse(start).root.toLowerCase();
+    const p = path.resolve(raw);
+    const isRoot = p.toLowerCase() === path.parse(p).root.toLowerCase();
     if (isRoot && process.platform === 'win32') return listDrives();
     if (isRoot && process.platform === 'linux') return listMountPoints();
-    const parent = path.dirname(start);
+    const parent = path.dirname(p);
     return fs.readdirSync(parent, { withFileTypes: true })
+      .map((d) => ({ name: d.name, isDirectory: d.isDirectory() }))
+      .sort((a, b) => (Number(b.isDirectory) - Number(a.isDirectory)) || a.name.localeCompare(b.name));
+  } catch (_) {
+    return [];
+  }
+}
+
+// Список каталога на уровень выше стартового
+ipcMain.handle('list-startup-parent', () => listParentOfDir(appSettings.startupDir));
+
+// То же для произвольного каталога (навигация «Курсор влево»)
+ipcMain.handle('list-parent-of', (_e, dir) => listParentOfDir(dir));
+
+// Содержимое стартового каталога (центральный блок).
+// Папки первыми, внутри — по имени.
+ipcMain.handle('list-startup', () => {
+  try {
+    return fs.readdirSync(appSettings.startupDir, { withFileTypes: true })
       .map((d) => ({ name: d.name, isDirectory: d.isDirectory() }))
       .sort((a, b) => (Number(b.isDirectory) - Number(a.isDirectory)) || a.name.localeCompare(b.name));
   } catch (_) {
@@ -141,11 +161,13 @@ ipcMain.handle('list-startup-parent', () => {
   }
 });
 
-// Содержимое стартового каталога (центральный блок).
-// Папки первыми, внутри — по имени.
-ipcMain.handle('list-startup', () => {
+// Содержимое произвольного каталога (навигация кнопкой «влево»).
+// Папки первыми, внутри — по имени. Если каталог не читается — пустой список.
+ipcMain.handle('list-directory', (_e, dir) => {
   try {
-    return fs.readdirSync(appSettings.startupDir, { withFileTypes: true })
+    const p = String(dir || '');
+    if (!p) return [];
+    return fs.readdirSync(p, { withFileTypes: true })
       .map((d) => ({ name: d.name, isDirectory: d.isDirectory() }))
       .sort((a, b) => (Number(b.isDirectory) - Number(a.isDirectory)) || a.name.localeCompare(b.name));
   } catch (_) {

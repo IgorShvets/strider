@@ -121,7 +121,7 @@ document.getElementById('btn-browse-dir').addEventListener('click', async () => 
 // У каждого действия три слота для клавиш. Клик по слоту — захват следующего
 // нажатия. Если клавиша уже настроена на другое действие — предупреждаем
 // и ничего не меняем. Escape или клавиша-модификатор — отмена захвата.
-const DEFAULT_HOTKEYS = { cursorUp: ['ArrowUp'], cursorDown: ['ArrowDown'] };
+const DEFAULT_HOTKEYS = { cursorUp: ['ArrowUp'], cursorDown: ['ArrowDown'], cursorLeft: ['ArrowLeft'] };
 const SLOTS_PER_ACTION = 3;
 let hotkeys = {};
 let capturingSlot = null;

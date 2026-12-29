@@ -210,6 +210,48 @@ test('list-startup-parent возвращает пустой список при 
   assert.deepStrictEqual(await list(), []);
 });
 
+test('list-parent-of отдаёт содержимое каталога-родителя запрошенного пути', async () => {
+  const { electron } = loadMain();
+  const child = path.join(realFs.realpathSync.native(process.cwd()), 'test-catalog');
+  const entries = await electron._handle('list-parent-of')(null, child);
+  assert.ok(Array.isArray(entries));
+  assert.ok(entries.some((e) => e.isDirectory));
+  assert.ok(entries.some((e) => !e.isDirectory));
+});
+
+test('list-parent-of показывает диски при корневом пути на Windows', { skip: process.platform !== 'win32' }, async () => {
+  const { electron } = loadMain();
+  const entries = await electron._handle('list-parent-of')(null, 'C:\\');
+  assert.ok(Array.isArray(entries) && entries.length > 0, 'ожидаем список дисков');
+  assert.ok(entries.every((e) => e.isDirectory), 'диски — это папки');
+  assert.ok(entries.some((e) => e.name === 'C:'), 'ожидаем диск C:');
+});
+
+test('list-parent-of возвращает пустой список при недоступном пути', async () => {
+  const { electron } = loadMain();
+  assert.deepStrictEqual(await electron._handle('list-parent-of')(null, ''), []);
+});
+
+test('list-directory отдаёт содержимое запрошенного каталога, папки первыми', async () => {
+  const { electron } = loadMain();
+  const list = electron._handle('list-directory');
+  const dir = path.join(realFs.realpathSync.native(process.cwd()), 'test-catalog');
+  const entries = await list(null, dir);
+  assert.ok(Array.isArray(entries) && entries.length > 0);
+  const firstFileIdx = entries.findIndex((e) => !e.isDirectory);
+  if (firstFileIdx > 0) entries.slice(0, firstFileIdx).forEach((e) => assert.ok(e.isDirectory));
+  // родитель test-catalog — тот же каталог, что и в тесте list-startup
+  assert.ok(entries.some((e) => e.isDirectory));
+});
+
+test('list-directory возвращает пустой список при пустом или недоступном пути', async () => {
+  const { electron } = loadMain();
+  const list = electron._handle('list-directory');
+  assert.deepStrictEqual(await list(null, ''), []);
+  const bad = process.platform === 'win32' ? 'Z:\\нет-такого-каталога' : '/нет-такого-каталога';
+  assert.deepStrictEqual(await list(null, bad), []);
+});
+
 test('list-fonts отдаёт имена семейств из css-файлов папки fonts', async () => {
   const { electron } = loadMain();
   const fonts = await electron._handle('list-fonts')();

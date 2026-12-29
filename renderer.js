@@ -45,6 +45,26 @@ function baseNameOf(p) {
   return i >= 0 ? s.slice(i + 1) : s;
 }
 
+// Каталог, содержимое которого сейчас в средней колонке.
+// Кнопка «влево» поднимает его на уровень выше (в настройки не пишется).
+let currentDir = '';
+
+// Родительский путь: Windows-разделители и Unix-слэши.
+// Корень диска (C:\) выше себя ничего не имеет — путь остаётся тем же.
+function parentPathOf(p) {
+  const s = String(p || '').replace(/[\\/]+$/, '');
+  if (!s) return s;
+  // корень диска (C:\) выше себя ничего не имеет — родитель остаётся тем же.
+  // ВАЖНО: без слэша «C:» — это текущий каталог на диске, а не корень!
+  if (/^[A-Za-z]:$/.test(s)) return s + '\\';
+  const i = Math.max(s.lastIndexOf('\\'), s.lastIndexOf('/'));
+  if (i < 0) return s;
+  // C:\Users → родитель корень диска: C:\
+  if (i === 2 && /^[A-Za-z]:/.test(s)) return s.slice(0, 2) + '\\';
+  if (s.startsWith('/')) return '/';
+  return s.slice(0, i);
+}
+
 // Левая колонка: каталог на уровень выше стартового; по центру: стартовый каталог
 window.windowControls.listStartupParent().then((entries) => {
   renderDirList('pane-left', entries);
@@ -59,8 +79,11 @@ window.windowControls.listStartup().then((entries) => {
 // (по умолчанию ↑/↓, настраиваются в окне настроек), выходящий за видимую
 // область элемент подхватывается прокруткой.
 // Возвращает функцию focusByName(name) — установить рамку на элемент по имени.
-let listHotkeys = { cursorUp: ['ArrowUp'], cursorDown: ['ArrowDown'] };
-window.windowControls.getSettings().then((s) => { if (s.hotkeys) listHotkeys = s.hotkeys; });
+let listHotkeys = { cursorUp: ['ArrowUp'], cursorDown: ['ArrowDown'], cursorLeft: ['ArrowLeft'] };
+window.windowControls.getSettings().then((s) => {
+  currentDir = s.startupDir || '';
+  if (s.hotkeys) listHotkeys = s.hotkeys;
+});
 window.windowControls.onHotkeysChanged((h) => { listHotkeys = h; });
 
 function setupListFocusNavigation(paneId) {
@@ -69,6 +92,12 @@ function setupListFocusNavigation(paneId) {
     // Сравниваем по event.code (физический код клавиши) — не зависит от раскладки
     const up = (listHotkeys.cursorUp || []).includes(e.code);
     const down = (listHotkeys.cursorDown || []).includes(e.code);
+    const left = (listHotkeys.cursorLeft || []).includes(e.code);
+    if (left) {
+      goUpDir();
+      e.preventDefault();
+      return;
+    }
     if (!up && !down) return;
     const items = document.querySelectorAll(`#${paneId} .dir-list-item`);
     if (!items.length) return;
@@ -93,6 +122,32 @@ function setupListFocusNavigation(paneId) {
   };
 }
 const focusCenterItem = setupListFocusNavigation('pane-center');
+
+// Корень файловой системы: Windows-раздел диска (C:\) или Unix-root (/).
+// Выше корня каталога нет — подниматься некуда.
+function isRootDir(p) {
+  const s = String(p || '').replace(/[\\/]+$/, '');
+  if (/^[A-Za-z]:$/.test(s)) return true;
+  return s === '/' || s === '';
+}
+
+// «Курсор влево»: средняя колонка переходит в каталог уровнем выше,
+// левая — в каталог ещё на уровень выше. На уровне корня — ничего не меняет.
+function goUpDir() {
+  if (!currentDir) return;
+  // подняться выше уже нельзя — оставляем как есть
+  if (isRootDir(currentDir)) return;
+  currentDir = parentPathOf(currentDir);
+  window.windowControls.listDirectory(currentDir).then((entries) => {
+    renderDirList('pane-center', entries);
+    // рамка-подсветка встаёт на первый элемент средней колонки
+    if (entries.length) focusCenterItem(entries[0].name);
+  });
+  // левая колонка: содержимое каталога уровнем выше (с обработкой корня — диски)
+  window.windowControls.listParentOf(currentDir).then((entries) => {
+    renderDirList('pane-left', entries);
+  });
+}
 
 document.getElementById('btn-minimize').addEventListener('click', () => window.windowControls.minimize());
 document.getElementById('btn-maximize').addEventListener('click', () => window.windowControls.maximize());

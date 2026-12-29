@@ -20,6 +20,7 @@
     tabHotkeys: 'Горячие клавиши',
     hotkeyCursorUp: 'Курсор вверх',
     hotkeyCursorDown: 'Курсор вниз',
+    hotkeyCursorLeft: 'Курсор влево',
     hotkeyReset: 'Сбросить',
     startupDir: 'Стартовый каталог',
     browse: 'Обзор...',

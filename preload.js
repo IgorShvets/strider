@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('windowControls', {
   saveSettings: (patch) => ipcRenderer.invoke('save-settings', patch),
   listStartupParent: () => ipcRenderer.invoke('list-startup-parent'),
   listStartup: () => ipcRenderer.invoke('list-startup'),
+  listDirectory: (dir) => ipcRenderer.invoke('list-directory', dir),
+  listParentOf: (dir) => ipcRenderer.invoke('list-parent-of', dir),
   listFonts: () => ipcRenderer.invoke('list-fonts'),
   setFontFamily: (family) => ipcRenderer.send('set-font-family', family),
   onFontFamily: (cb) => ipcRenderer.on('apply-font', (_e, family) => cb(family)),

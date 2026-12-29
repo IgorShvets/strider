@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { makeWindow, evalScripts, tick } = require('./helpers');
 
-function setup({ settings = {}, entries = [] } = {}) {
+function setup({ settings = {}, entries = [], dirCalls } = {}) {
   const saved = [];
   const controls = {
     getSettings: () => Promise.resolve(settings),
@@ -13,6 +13,8 @@ function setup({ settings = {}, entries = [] } = {}) {
     openSettings: () => {}, setOpacity: () => {}, pickDirectory: () => Promise.resolve(null),
     listStartupParent: () => Promise.resolve(entries),
     listStartup: () => Promise.resolve(entries),
+    listDirectory: (dir) => { if (dirCalls) dirCalls.push(dir); return Promise.resolve(entries); },
+    listParentOf: (dir) => { if (dirCalls) dirCalls.push('parent:' + dir); return Promise.resolve(entries); },
     onFontFamily: () => {},
     setFontSize: () => {},
     onFontSize: () => {},
@@ -44,6 +46,26 @@ test('в центральной панели отображается содер
   assert.ok(!items[0].classList.contains('dir'));
   assert.strictEqual(items[1].textContent, 'sub');
   assert.ok(items[1].classList.contains('dir'));
+});
+
+test('«Курсор влево»: средняя колонка поднимается на уровень выше, но не выше корня', async () => {
+  const calls = [];
+  const { window } = setup({ settings: { startupDir: 'C:\\a\\b' }, dirCalls: calls });
+  await tick();
+  const pressLeft = () => window.document.dispatchEvent(
+    new window.KeyboardEvent('keydown', { code: 'ArrowLeft', bubbles: true }));
+  pressLeft();
+  await tick();
+  // на уровень выше: центр — C:\a, левая колонка — корень диска C:\
+  assert.deepStrictEqual(calls, ['C:\\a', 'parent:C:\\a']);
+  pressLeft();
+  await tick();
+  // ещё уровень: центр — корень C:\, левая колонка запрашивает родителя корня (диски)
+  assert.deepStrictEqual(calls, ['C:\\a', 'parent:C:\\a', 'C:\\', 'parent:C:\\']);
+  pressLeft();
+  await tick();
+  // центр уже на уровне корня — подняться выше нельзя, ничего не меняется
+  assert.deepStrictEqual(calls, ['C:\\a', 'parent:C:\\a', 'C:\\', 'parent:C:\\']);
 });
 
 test('перетаскивание первой линии двигает только две соседние части', () => {
