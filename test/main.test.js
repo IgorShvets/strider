@@ -65,10 +65,13 @@ function makeElectronMock() {
     maximize() { this.maximized = true; }
     unmaximize() { this.maximized = false; }
     minimize() { this.minimized = true; }
-    close() { this.destroyed = true; }
+    close() { this.destroyed = true; if (this.closedCb) this.closedCb(); }
     isDestroyed() { return this.destroyed; }
     focus() { this.focused = true; }
-    on(_event, cb) { this.closedCb = cb; }
+    getBounds() { return { width: this.opts.width, height: this.opts.height }; }
+    setBounds(b) { this.opts.width = b.width; this.opts.height = b.height; }
+    on(event, cb) { this.handlers = this.handlers || {}; this.handlers[event] = cb; }
+    fire(event) { if (this.handlers && this.handlers[event]) this.handlers[event](); }
     static getAllWindows() { return windows; }
     static fromWebContents(sender) { return windows.find((w) => w.sender === sender) || null; }
   }
@@ -251,6 +254,31 @@ test('окно настроек создаётся один раз (синглт
   const open = electron._on('open-settings');
   open();
   open();
-  const settingsWindows = electron.windows.filter((w) => w.opts.width === 500);
+  const settingsWindows = electron.windows.filter((w) => w.opts.width === 740);
   assert.strictEqual(settingsWindows.length, 1);
+});
+
+test('окно настроек открывается в сохранённом размере', () => {
+  const { electron } = loadMain({ settingsJson: JSON.stringify({ settingsWindowSize: { width: 900, height: 700 } }) });
+  electron._on('open-settings')();
+  const win = electron.windows.find((w) => w.opts.width === 900);
+  assert.ok(win, 'окно должно быть создано с сохранённой шириной');
+  assert.strictEqual(win.opts.height, 700);
+});
+
+test('изменение размера окна настроек сохраняется в settings.json', async () => {
+  const { electron, files } = loadMain();
+  const open = electron._on('open-settings');
+  open();
+  const win = electron.windows.find((w) => w.opts.width === 740);
+  win.setBounds({ width: 800, height: 600 });
+  win.fire('resize');
+  await new Promise((r) => setTimeout(r, 400));
+  const saved = JSON.parse(files.get(SETTINGS_FILE));
+  assert.deepStrictEqual(saved.settingsWindowSize, { width: 800, height: 600 });
+  // повторное открытие использует сохранённый размер
+  win.close();
+  open();
+  const win2 = electron.windows.find((w) => w.opts.width === 800);
+  assert.ok(win2, 'после изменения размера окно должно открыться в новом размере');
 });

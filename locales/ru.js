@@ -17,6 +17,7 @@
     settingsTitlebar: 'НАСТРОЙКИ',
     tabMain: 'Основной',
     tabAppearance: 'Внешний вид',
+    tabHotkeys: 'Горячие клавиши',
     startupDir: 'Стартовый каталог',
     browse: 'Обзор...',
     browseTitle: 'Выбрать каталог',

@@ -191,13 +191,30 @@ ipcMain.handle('pick-directory', async (e) => {
   return canceled || filePaths.length === 0 ? null : filePaths[0];
 });
 
+// Размер окна настроек хранится в настройках: при следующем открытии
+// восстанавливается последний, выбранный пользователем
+const DEFAULT_SETTINGS_WINDOW = { width: 740, height: 640 };
+let saveSettingsWinTimer = null;
+
 ipcMain.on('open-settings', () => {
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     settingsWindow.focus();
     return;
   }
-  settingsWindow = createWindow('settings.html', 500, 400);
+  const size = appSettings.settingsWindowSize || DEFAULT_SETTINGS_WINDOW;
+  settingsWindow = createWindow('settings.html', size.width, size.height);
+  // сохраняем размер с дебаунсом, чтобы не писать файл на каждый кадр
+  settingsWindow.on('resize', () => {
+    clearTimeout(saveSettingsWinTimer);
+    saveSettingsWinTimer = setTimeout(() => {
+      if (!settingsWindow || settingsWindow.isDestroyed()) return;
+      const b = settingsWindow.getBounds();
+      appSettings.settingsWindowSize = { width: b.width, height: b.height };
+      try { fs.writeFileSync(settingsFile, JSON.stringify(appSettings, null, 2)); } catch (_) {}
+    }, 300);
+  });
   settingsWindow.on('closed', () => {
+    clearTimeout(saveSettingsWinTimer);
     settingsWindow = null;
   });
 });

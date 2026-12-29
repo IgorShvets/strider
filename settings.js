@@ -22,7 +22,8 @@ tabButtons.forEach((btn) => {
 let savedFontFamily = '';
 let savedFontSize = 0;
 window.windowControls.getSettings().then((s) => {
-  document.getElementById('opacity-slider').value = 130 - Math.round(s.opacity * 100);
+  // s.opacity уже хранится в процентах (30..100); ползунок инвертирован: слева — максимум
+  document.getElementById('opacity-slider').value = 130 - Math.round(s.opacity);
   document.getElementById('startup-dir').value = s.startupDir || '';
   savedFontFamily = s.fontFamily || '';
   applyFont(savedFontFamily);

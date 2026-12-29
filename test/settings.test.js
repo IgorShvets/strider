@@ -39,11 +39,11 @@ test('табы переключают панели настроек', () => {
 });
 
 test('при открытии загружаются прошлые значения настроек', async () => {
-  const { window } = setup({ settings: { opacity: 0.7, startupDir: 'C:\\start' } });
+  const { window } = setup({ settings: { opacity: 60, startupDir: 'C:\\start' } });
   await tick();
   assert.strictEqual(window.document.getElementById('startup-dir').value, 'C:\\start');
-  // прозрачность 70% соответствует значению слайдера 60 (130 - 70)
-  assert.strictEqual(window.document.getElementById('opacity-slider').value, '60');
+  // в настройках прозрачность хранится в процентах; слайдер инвертирован (130 - значение)
+  assert.strictEqual(window.document.getElementById('opacity-slider').value, '70');
 });
 
 test('ползунок прозрачности применяет и сохраняет значение', () => {
