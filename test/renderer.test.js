@@ -68,6 +68,117 @@ test('«Курсор влево»: средняя колонка поднима�
   assert.deepStrictEqual(calls, ['C:\\a', 'parent:C:\\a', 'C:\\', 'parent:C:\\']);
 });
 
+test('на корне стрелка влево переводит фокус в левое пространство, ↑/↓ идут по левому списку', async () => {
+  const entries = [{ name: 'a', isDirectory: true }, { name: 'b', isDirectory: false }];
+  const { window } = setup({ settings: { startupDir: 'C:\\' }, entries });
+  await tick();
+  const press = (code) => window.document.dispatchEvent(
+    new window.KeyboardEvent('keydown', { code, bubbles: true }));
+  // при запуске рамка в средней колонке
+  const centerBefore = window.document.querySelectorAll('#pane-center .dir-list-item');
+  assert.ok(Array.from(centerBefore).some((el) => el.classList.contains('focused')));
+  // стартовый каталог — корень диска: стрелка влево переводит фокус в левое пространство
+  press('ArrowLeft');
+  await tick();
+  const leftItems = window.document.querySelectorAll('#pane-left .dir-list-item');
+  assert.strictEqual(leftItems.length, 2);
+  assert.ok(leftItems[0].classList.contains('focused'), 'рамка встала на первый элемент левого списка');
+  // рамка в средней колонке снята — фокус только в одном месте
+  centerBefore.forEach((el) => assert.ok(!el.classList.contains('focused')));
+  // стрелка вниз перемещает фокус по левому списку
+  press('ArrowDown');
+  await tick();
+  assert.ok(!leftItems[0].classList.contains('focused'));
+  assert.ok(leftItems[1].classList.contains('focused'));
+});
+
+test('при возврате в посещённый каталог курсор встаёт на запомненную позицию', async () => {
+  const entries = [
+    { name: 'z', isDirectory: false },
+    { name: 'a', isDirectory: true },
+    { name: 'c', isDirectory: true },
+  ];
+  const { window } = setup({ settings: { startupDir: 'C:\\Users' }, entries });
+  await tick();
+  const press = (code) => window.document.dispatchEvent(
+    new window.KeyboardEvent('keydown', { code, bubbles: true }));
+  const centerItems = () => window.document.querySelectorAll('#pane-center .dir-list-item');
+  // опускаемся на 2-й элемент (каталог «a») — уходим в него (→), там будет позиция 0
+  press('ArrowDown');
+  await tick();
+  press('ArrowRight');
+  await tick();
+  assert.ok(centerItems()[0].classList.contains('focused'), 'новый каталог — курсор на первом');
+  // поднимаемся обратно в C:\Users — курсор должен встать на запомненную позицию 1
+  press('ArrowLeft');
+  await tick();
+  assert.ok(centerItems()[1].classList.contains('focused'), 'позиция восстановлена');
+  assert.ok(!centerItems()[0].classList.contains('focused'));
+  // ещё раз уходим в «a» и возвращаемся — позиция снова 1
+  press('ArrowRight');
+  await tick();
+  assert.ok(centerItems()[0].classList.contains('focused'));
+  press('ArrowLeft');
+  await tick();
+  assert.ok(centerItems()[1].classList.contains('focused'));
+});
+
+test('стрелка вправо в средней колонке входит в выбранный каталог, левая показывает уровень выше', async () => {
+  const entries = [{ name: 'a', isDirectory: true }, { name: 'b', isDirectory: false }];
+  const calls = [];
+  const { window } = setup({ settings: { startupDir: 'C:\\Users' }, entries, dirCalls: calls });
+  await tick();
+  const press = (code) => window.document.dispatchEvent(
+    new window.KeyboardEvent('keydown', { code, bubbles: true }));
+  // при запуске рамка в средней колонке на первом элементе (каталог «a»)
+  const centerItems0 = window.document.querySelectorAll('#pane-center .dir-list-item');
+  assert.ok(centerItems0[0].classList.contains('focused'));
+  // стрелка вправо: средняя колонка входит в «a» → путь C:\Users\a
+  press('ArrowRight');
+  await tick();
+  assert.strictEqual(calls[0], 'C:\\Users\\a');
+  const centerItems = window.document.querySelectorAll('#pane-center .dir-list-item');
+  const leftItems = window.document.querySelectorAll('#pane-left .dir-list-item');
+  assert.strictEqual(centerItems.length, 2);
+  assert.ok(centerItems[0].classList.contains('focused'), 'рамка в средней колонке');
+  assert.strictEqual(leftItems.length, 2, 'левая колонка показывает каталог уровнем выше');
+  assert.ok(!leftItems[0].classList.contains('focused'), 'рамка только одна');
+  // левая колонка: содержимое родителя вошедшего каталога (C:\Users)
+  assert.strictEqual(calls[1], 'parent:C:\\Users\\a');
+  // стрелка влево после входа поднимает обратно: средняя — в C:\Users
+  press('ArrowLeft');
+  await tick();
+  assert.strictEqual(calls[2], 'C:\\Users');
+  assert.strictEqual(calls[3], 'parent:C:\\Users');
+});
+
+test('стрелка вправо открывает выбранный каталог левой колонки в средней части', async () => {
+  const entries = [{ name: 'a', isDirectory: true }, { name: 'b', isDirectory: false }];
+  const calls = [];
+  // в сохранённых настройках нет cursorRight — должен сработать дефолт ArrowRight
+  const { window } = setup({ settings: { startupDir: 'C:\\' }, entries, dirCalls: calls });
+  await tick();
+  const press = (code) => window.document.dispatchEvent(
+    new window.KeyboardEvent('keydown', { code, bubbles: true }));
+  // фокус в левом пространстве (стрелка влево на корне)
+  press('ArrowLeft');
+  await tick();
+  const leftItems = window.document.querySelectorAll('#pane-left .dir-list-item');
+  assert.ok(leftItems[0].classList.contains('focused'));
+  // стрелка вправо открывает каталог «a» из левой колонки: путь C:\a
+  press('ArrowRight');
+  await tick();
+  assert.deepStrictEqual(calls, ['C:\\a']);
+  const centerItems = window.document.querySelectorAll('#pane-center .dir-list-item');
+  assert.strictEqual(centerItems.length, 2);
+  assert.ok(centerItems[0].classList.contains('focused'), 'фокус перешёл в среднюю колонку');
+  assert.ok(!leftItems[0].classList.contains('focused'), 'рамка в левой колонке снята');
+  // после открытия ↑/↓ работают в средней колонке
+  press('ArrowDown');
+  await tick();
+  assert.ok(centerItems[1].classList.contains('focused'));
+});
+
 test('перетаскивание первой линии двигает только две соседние части', () => {
   const { window } = setup();
   const splitter = window.document.getElementById('splitter-1');

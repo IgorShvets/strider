@@ -72,56 +72,126 @@ window.windowControls.listStartupParent().then((entries) => {
 window.windowControls.listStartup().then((entries) => {
   renderDirList('pane-center', entries);
   // При запуске рамка-подсветка сразу встаёт в средней колонке — на первом элементе
-  if (entries.length) focusCenterItem(entries[0].name);
+  if (entries.length) listNav['pane-center'].focusByName(entries[0].name);
 });
 
 // Рамка-подсветка в средней колонке: перемещается горячими клавишами из настроек
 // (по умолчанию ↑/↓, настраиваются в окне настроек), выходящий за видимую
 // область элемент подхватывается прокруткой.
 // Возвращает функцию focusByName(name) — установить рамку на элемент по имени.
-let listHotkeys = { cursorUp: ['ArrowUp'], cursorDown: ['ArrowDown'], cursorLeft: ['ArrowLeft'] };
+let listHotkeys = { cursorUp: ['ArrowUp'], cursorDown: ['ArrowDown'], cursorLeft: ['ArrowLeft'], cursorRight: ['ArrowRight'] };
 window.windowControls.getSettings().then((s) => {
   currentDir = s.startupDir || '';
-  if (s.hotkeys) listHotkeys = s.hotkeys;
+  // объединяем с дефолтами: если в сохранённых настройках нет какого-то
+  // действия (например, оно добавлено новой версией) — используем дефолт
+  if (s.hotkeys) listHotkeys = Object.assign({}, listHotkeys, s.hotkeys);
 });
-window.windowControls.onHotkeysChanged((h) => { listHotkeys = h; });
+window.windowControls.onHotkeysChanged((h) => { listHotkeys = Object.assign({}, listHotkeys, h); });
+
+// Какое пространство сейчас активно (в какой колонке работают стрелки ↑/↓)
+let activePaneId = 'pane-center';
+const listNav = {};
 
 function setupListFocusNavigation(paneId) {
   let index = -1;
-  document.addEventListener('keydown', (e) => {
-    // Сравниваем по event.code (физический код клавиши) — не зависит от раскладки
-    const up = (listHotkeys.cursorUp || []).includes(e.code);
-    const down = (listHotkeys.cursorDown || []).includes(e.code);
-    const left = (listHotkeys.cursorLeft || []).includes(e.code);
-    if (left) {
-      goUpDir();
-      e.preventDefault();
-      return;
+
+  // ставим рамку-подсветку на элемент i; рамка бывает только в одном пространстве
+  function focusItem(i, items) {
+    index = i;
+    document.querySelectorAll('.dir-list-item.focused')
+      .forEach((el) => el.classList.remove('focused'));
+    activePaneId = paneId;
+    if (items[i]) {
+      items[i].classList.add('focused');
+      items[i].scrollIntoView({ block: 'nearest' });
     }
-    if (!up && !down) return;
-    const items = document.querySelectorAll(`#${paneId} .dir-list-item`);
-    if (!items.length) return;
-    index = down
-      ? Math.min(index + 1, items.length - 1)
-      : Math.max(index - 1, 0);
-    items.forEach((item, i) => item.classList.toggle('focused', i === index));
-    items[index].scrollIntoView({ block: 'nearest' });
-    e.preventDefault();
-  });
-  return function focusByName(name) {
-    const items = document.querySelectorAll(`#${paneId} .dir-list-item`);
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].textContent === name) {
-        index = i;
-        items.forEach((item, j) => item.classList.toggle('focused', j === index));
-        items[i].scrollIntoView({ block: 'nearest' });
-        return true;
+  }
+
+  listNav[paneId] = {
+    focusByName(name) {
+      const items = document.querySelectorAll(`#${paneId} .dir-list-item`);
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].textContent === name) {
+          focusItem(i, items);
+          return true;
+        }
       }
-    }
-    return false;
+      return false;
+    },
+    focusFirst() {
+      const items = document.querySelectorAll(`#${paneId} .dir-list-item`);
+      if (items.length) focusItem(0, items);
+    },
+    // перемещение рамки на шаг вниз/вверх по списку этого пространства
+    step(down) {
+      const items = document.querySelectorAll(`#${paneId} .dir-list-item`);
+      if (!items.length) return;
+      const next = down
+        ? Math.min(index + 1, items.length - 1)
+        : Math.max(index - 1, 0);
+      focusItem(next, items);
+    },
   };
 }
-const focusCenterItem = setupListFocusNavigation('pane-center');
+setupListFocusNavigation('pane-center');
+setupListFocusNavigation('pane-left');
+
+// Единственный обработчик клавиатуры для списков.
+// Сравниваем по event.code (физический код клавиши) — не зависит от раскладки.
+document.addEventListener('keydown', (e) => {
+  const up = (listHotkeys.cursorUp || []).includes(e.code);
+  const down = (listHotkeys.cursorDown || []).includes(e.code);
+  const left = (listHotkeys.cursorLeft || []).includes(e.code);
+  const right = (listHotkeys.cursorRight || []).includes(e.code);
+  if (left) {
+    goUpDir();
+    e.preventDefault();
+    return;
+  }
+  if (right) {
+    // каждая функция работает только в своём пространстве (фокус в левой —
+    // открывает выбор в средней; фокус в средней — входит в каталог)
+    openCenterSelection();
+    openLeftSelection();
+    e.preventDefault();
+    return;
+  }
+  if (!up && !down) return;
+  // стрелки ↑/↓ работают только в активном пространстве
+  if (listNav[activePaneId]) listNav[activePaneId].step(down);
+  e.preventDefault();
+});
+
+// Запоминание позиции курсора при уходе из каталога: при возврате
+// в уже посещённый каталог курсор встаёт на то место, где был, когда
+// мы из него уходили. Ключ — путь каталога, значение — индекс элемента.
+const dirCursorPos = new Map();
+
+// запоминаем позицию курсора в средней колонке для каталога dir
+// (средняя колонка в этот момент показывает его содержимое)
+function rememberCursorPos(dir) {
+  const items = document.querySelectorAll('#pane-center .dir-list-item');
+  for (let i = 0; i < items.length; i++) {
+    if (items[i].classList.contains('focused')) {
+      dirCursorPos.set(dir, i);
+      return;
+    }
+  }
+}
+
+// показать содержимое каталога dir в средней колонке и поставить рамку:
+// на запомненную позицию (если каталог уже посещали), иначе на первый элемент
+function showCenterDir(dir) {
+  window.windowControls.listDirectory(dir).then((entries) => {
+    renderDirList('pane-center', entries);
+    if (entries.length) {
+      const pos = dirCursorPos.has(dir)
+        ? Math.min(dirCursorPos.get(dir), entries.length - 1)
+        : 0;
+      listNav['pane-center'].focusByName(entries[pos].name);
+    }
+  });
+}
 
 // Корень файловой системы: Windows-раздел диска (C:\) или Unix-root (/).
 // Выше корня каталога нет — подниматься некуда.
@@ -132,21 +202,78 @@ function isRootDir(p) {
 }
 
 // «Курсор влево»: средняя колонка переходит в каталог уровнем выше,
-// левая — в каталог ещё на уровень выше. На уровне корня — ничего не меняет.
+// левая — в каталог ещё на уровень выше. На уровне корня среднее
+// пространство не меняется — фокус переходит в левое пространство.
 function goUpDir() {
+  // когда фокус уже в левом пространстве — подняться выше некуда
+  if (activePaneId === 'pane-left') return;
   if (!currentDir) return;
-  // подняться выше уже нельзя — оставляем как есть
-  if (isRootDir(currentDir)) return;
+  // подняться выше корня нельзя — переводим фокус в левое пространство
+  if (isRootDir(currentDir)) {
+    listNav['pane-left'].focusFirst();
+    return;
+  }
+  rememberCursorPos(currentDir);
   currentDir = parentPathOf(currentDir);
-  window.windowControls.listDirectory(currentDir).then((entries) => {
-    renderDirList('pane-center', entries);
-    // рамка-подсветка встаёт на первый элемент средней колонки
-    if (entries.length) focusCenterItem(entries[0].name);
-  });
+  showCenterDir(currentDir);
   // левая колонка: содержимое каталога уровнем выше (с обработкой корня — диски)
   window.windowControls.listParentOf(currentDir).then((entries) => {
     renderDirList('pane-left', entries);
   });
+}
+
+// Полный путь элемента, выбранного в списке: имя вложенного элемента
+// внутри каталога base. Имена-корни диска («C:») и абсолютные пути
+// (Linux) используются как есть.
+function joinChildPath(base, name) {
+  const n = String(name || '');
+  // диск Windows: «C:» → «C:\»
+  if (/^[A-Za-z]:$/.test(n)) return n + '\\';
+  // абсолютный путь (Linux: точки монтирования, домашняя папка)
+  if (n.startsWith('/')) return n;
+  // обычный случай: base + имя
+  const b = String(base || '');
+  if (!b) return n;
+  if (/[\\/]$/.test(b)) return b + n;
+  return b + '\\' + n;
+}
+
+// Полный путь элемента, выбранного в левой колонке.
+// Левая колонка показывает каталог уровнем выше текущего: содержимое
+// родителя, а на корне диска — диски (C:, D: ...) или точки монтирования.
+function leftEntryPath(name) {
+  return joinChildPath(parentPathOf(currentDir), name);
+}
+
+// «Курсор вправо» в средней колонке: вход в выбранный каталог.
+// Средняя колонка переходит в него; левая колонка показывает каталог
+// уровнем выше содержимого средней (родителя вошедшего каталога) —
+// та же инвариантность, что и при движении «←».
+function openCenterSelection() {
+  if (activePaneId !== 'pane-center') return;
+  const focused = document.querySelector('#pane-center .dir-list-item.focused');
+  if (!focused || !focused.classList.contains('dir')) return;
+  rememberCursorPos(currentDir);
+  const dirPath = joinChildPath(currentDir, focused.textContent);
+  currentDir = dirPath;
+  showCenterDir(dirPath);
+  // левая колонка: каталог уровнем выше содержимого средней колонки
+  // (родитель вошедшего каталога — тот каталог, из которого мы в него вошли)
+  window.windowControls.listParentOf(dirPath).then((entries) => {
+    renderDirList('pane-left', entries);
+  });
+}
+
+// «Курсор вправо»: открыть каталог, выбранный в левой колонке, в средней части окна.
+// Работает только когда фокус в левом пространстве и выбран каталог (не файл).
+function openLeftSelection() {
+  if (activePaneId !== 'pane-left') return;
+  const focused = document.querySelector('#pane-left .dir-list-item.focused');
+  if (!focused || !focused.classList.contains('dir')) return;
+  rememberCursorPos(currentDir);
+  const dirPath = leftEntryPath(focused.textContent);
+  currentDir = dirPath;
+  showCenterDir(dirPath);
 }
 
 document.getElementById('btn-minimize').addEventListener('click', () => window.windowControls.minimize());
