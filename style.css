@@ -378,6 +378,11 @@ html, body {
   cursor: default;
 }
 
+/* еле видимый разделитель между вкладками левой колонки */
+.tab-btn + .tab-btn {
+  border-top: 1px solid var(--color-setting-divider);
+}
+
 .tab-btn:hover {
   background: var(--color-menu-hover-bg);
   color: var(--color-menu-hover-text);
