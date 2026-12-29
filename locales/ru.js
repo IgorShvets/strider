@@ -22,6 +22,7 @@
     hotkeyCursorDown: 'Курсор вниз',
     hotkeyCursorLeft: 'Курсор влево',
     hotkeyCursorRight: 'Курсор вправо',
+    hotkeySearch: 'Поиск',
     hotkeysSectionNormal: 'Обычный режим',
     hotkeyReset: 'Сбросить',
     startupDir: 'Стартовый каталог',

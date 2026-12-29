@@ -9,6 +9,9 @@ window.THEMES.dark = {
   '--color-text': '#d0d0d0',
 
   '--color-titlebar-title': '#c8c8c8',
+  // строка пути под заголовком
+  '--color-pathbar-bg': '#252525',
+  '--color-pathbar-text': '#8f8f8f',
   '--color-titlebar-grad-1': '#4a4a4a',
   '--color-titlebar-grad-2': '#3a3a3a',
   '--color-titlebar-grad-3': '#303030',
@@ -49,6 +52,8 @@ window.THEMES.dark = {
   // курсор списка (навигация стрелками): рамка и подложка
   '--color-list-selection-frame': '#7aa5d4',
   '--color-list-selection-bg': 'rgba(122, 165, 212, 0.14)',
+  // подсветка каталога, который сейчас открыт в средней части (левая колонка)
+  '--color-current-dir-bg': 'rgba(139, 170, 120, 0.16)',
 
   '--color-divider-dark': '#1a1a1a',
   '--color-divider-light': '#4a4a4a',

@@ -68,7 +68,9 @@ function parentPathOf(p) {
 // Левая колонка: каталог на уровень выше стартового; по центру: стартовый каталог
 window.windowControls.listStartupParent().then((entries) => {
   renderDirList('pane-left', entries);
+  markCurrentDirInLeftPane();
 });
+updatePathBar();
 window.windowControls.listStartup().then((entries) => {
   renderDirList('pane-center', entries);
   // При запуске рамка-подсветка сразу встаёт в средней колонке — на первом элементе
@@ -82,6 +84,9 @@ window.windowControls.listStartup().then((entries) => {
 let listHotkeys = { cursorUp: ['ArrowUp'], cursorDown: ['ArrowDown'], cursorLeft: ['ArrowLeft', 'Backspace'], cursorRight: ['ArrowRight', 'Space', 'Enter'] };
 window.windowControls.getSettings().then((s) => {
   currentDir = s.startupDir || '';
+  // подсвечиваем в левой колонке стартовый каталог (если левая колонка уже отрисована)
+  markCurrentDirInLeftPane();
+  updatePathBar();
   // объединяем с дефолтами: если в сохранённых настройках нет какого-то
   // действия (например, оно добавлено новой версией) — используем дефолт
   if (s.hotkeys) listHotkeys = Object.assign({}, listHotkeys, s.hotkeys);
@@ -180,14 +185,21 @@ function rememberCursorPos(dir) {
 }
 
 // показать содержимое каталога dir в средней колонке и поставить рамку:
-// на запомненную позицию (если каталог уже посещали), иначе на первый элемент
-function showCenterDir(dir) {
+// на запомненную позицию (если каталог уже посещали), иначе на первый элемент.
+// preferName — имя элемента, на котором поставить рамку в незнакомом
+// каталоге (используется при движении «влево»: курсор встаёт на папку,
+// из которой мы вышли)
+function showCenterDir(dir, preferName) {
   window.windowControls.listDirectory(dir).then((entries) => {
     renderDirList('pane-center', entries);
     if (entries.length) {
-      const pos = dirCursorPos.has(dir)
-        ? Math.min(dirCursorPos.get(dir), entries.length - 1)
-        : 0;
+      let pos = 0;
+      if (dirCursorPos.has(dir)) {
+        pos = Math.min(dirCursorPos.get(dir), entries.length - 1);
+      } else if (preferName) {
+        const idx = entries.findIndex((e) => e.name === preferName);
+        if (idx >= 0) pos = idx;
+      }
       listNav['pane-center'].focusByName(entries[pos].name);
     }
   });
@@ -208,18 +220,27 @@ function goUpDir() {
   // когда фокус уже в левом пространстве — подняться выше некуда
   if (activePaneId === 'pane-left') return;
   if (!currentDir) return;
-  // подняться выше корня нельзя — переводим фокус в левое пространство
+  // подняться выше корня нельзя — переводим фокус в левое пространство.
+  // Запоминаем позицию курсора в средней колонке: когда фокус вернётся
+  // обратно в среднюю колонку (стрелка «вправо» из левой), курсор встанет
+  // на то место, где был, когда мы уходили в левую часть.
   if (isRootDir(currentDir)) {
+    rememberCursorPos(currentDir);
     listNav['pane-left'].focusFirst();
     return;
   }
   rememberCursorPos(currentDir);
+  // имя папки, из которой выходим: в незнакомом родителе курсор
+  // встанет на неё
+  const exitedName = baseNameOf(currentDir);
   currentDir = parentPathOf(currentDir);
-  showCenterDir(currentDir);
+  showCenterDir(currentDir, exitedName);
   // левая колонка: содержимое каталога уровнем выше (с обработкой корня — диски)
   window.windowControls.listParentOf(currentDir).then((entries) => {
     renderDirList('pane-left', entries);
+    markCurrentDirInLeftPane();
   });
+  updatePathBar();
 }
 
 // Полный путь элемента, выбранного в списке: имя вложенного элемента
@@ -245,6 +266,28 @@ function leftEntryPath(name) {
   return joinChildPath(parentPathOf(currentDir), name);
 }
 
+// Подсветка в левой колонке того элемента, путь которого совпадает с
+// currentDir — то есть каталога (диска), содержимое которого сейчас
+// открыто в средней колонке. Класс снимается со всех элементов и
+// ставится ровно одному.
+function markCurrentDirInLeftPane() {
+  const norm = (p) => String(p || '').replace(/[\\/]+$/, '');
+  const cur = norm(currentDir);
+  document.querySelectorAll('#pane-left .dir-list-item').forEach((el) => {
+    el.classList.toggle('current-dir', !!cur && norm(leftEntryPath(el.textContent)) === cur);
+  });
+}
+
+// Строка пути под заголовком: показывает путь текущего каталога
+// (содержимого средней колонки). Полное дублируется в title — на случай,
+// если путь не помещается и обрезается многоточием.
+function updatePathBar() {
+  const bar = document.getElementById('pathbar');
+  if (!bar) return;
+  bar.textContent = currentDir || '';
+  bar.title = currentDir || '';
+}
+
 // «Курсор вправо» в средней колонке: вход в выбранный каталог.
 // Средняя колонка переходит в него; левая колонка показывает каталог
 // уровнем выше содержимого средней (родителя вошедшего каталога) —
@@ -261,7 +304,9 @@ function openCenterSelection() {
   // (родитель вошедшего каталога — тот каталог, из которого мы в него вошли)
   window.windowControls.listParentOf(dirPath).then((entries) => {
     renderDirList('pane-left', entries);
+    markCurrentDirInLeftPane();
   });
+  updatePathBar();
 }
 
 // «Курсор вправо»: открыть каталог, выбранный в левой колонке, в средней части окна.
@@ -274,6 +319,9 @@ function openLeftSelection() {
   const dirPath = leftEntryPath(focused.textContent);
   currentDir = dirPath;
   showCenterDir(dirPath);
+  // левая колонка не перерисовывается, но подсветка переходит на открытый элемент
+  markCurrentDirInLeftPane();
+  updatePathBar();
 }
 
 document.getElementById('btn-minimize').addEventListener('click', () => window.windowControls.minimize());

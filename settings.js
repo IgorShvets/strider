@@ -119,9 +119,10 @@ document.getElementById('btn-browse-dir').addEventListener('click', async () => 
 
 // ===== Горячие клавиши =====
 // У каждого действия три слота для клавиш. Клик по слоту — захват следующего
-// нажатия. Если клавиша уже настроена на другое действие — предупреждаем
-// и ничего не меняем. Escape или клавиша-модификатор — отмена захвата.
-const DEFAULT_HOTKEYS = { cursorUp: ['ArrowUp'], cursorDown: ['ArrowDown'], cursorLeft: ['ArrowLeft', 'Backspace'], cursorRight: ['ArrowRight', 'Space', 'Enter'] };
+// нажатия. Escape — отмена захвата; сами модификаторы не записываются,
+// а ждут основную клавишу — так записываются комбинации вроде Ctrl+F.
+// Комбинации хранятся как строка модификаторов + кода, напр. 'Ctrl+KeyF'
+const DEFAULT_HOTKEYS = { cursorUp: ['ArrowUp'], cursorDown: ['ArrowDown'], cursorLeft: ['ArrowLeft', 'Backspace'], cursorRight: ['ArrowRight', 'Space', 'Enter'], search: ['Ctrl+KeyF'] };
 const SLOTS_PER_ACTION = 3;
 let hotkeys = {};
 let capturingSlot = null;
@@ -129,7 +130,7 @@ let capturingSlot = null;
 // Привязки хранятся как event.code — физический код клавиши. Он не зависит
 // от раскладки системы: код один и тот же и при русской, и при английской
 // раскладке, поэтому клавиша работает при любой активной раскладке.
-const MODIFIER_CODES = new Set(['ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight', 'CapsLock', 'NumLock', 'Escape']);
+// Комбинации — как 'Ctrl+KeyF' (модификаторы словами + код клавиши).
 const KEY_LABELS = {
   ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
   Space: 'Space', Escape: 'Esc', Enter: 'Enter', Tab: 'Tab',
@@ -162,6 +163,7 @@ function toKeyCode(value) {
 }
 
 function keyLabel(code) {
+  if (code.includes('+')) return code.split('+').map(keyLabel).join('+');
   if (KEY_LABELS[code]) return KEY_LABELS[code];
   if (/^Key[A-Z]$/.test(code)) return code.slice(3);
   if (/^Digit[0-9]$/.test(code)) return code.slice(5);
@@ -233,19 +235,33 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
   e.stopPropagation();
   const slot = capturingSlot;
-  capturingSlot = null;
-  slot.classList.remove('capturing');
-  // Escape или клавиша-модификатор — отмена без изменений
-  if (MODIFIER_CODES.has(e.code)) {
+  // Escape — отмена захвата
+  if (e.code === 'Escape') {
+    capturingSlot = null;
+    slot.classList.remove('capturing');
     renderHotkeySlots();
     return;
+  }
+  // Сами CapsLock/NumLock не записываем — просто ждём клавишу
+  if (e.code === 'CapsLock' || e.code === 'NumLock') return;
+  capturingSlot = null;
+  slot.classList.remove('capturing');
+  // С зажатым модификатором записываем комбинацию, напр. 'Ctrl+KeyF'
+  let binding = e.code;
+  if (e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) {
+    const mods = [];
+    if (e.ctrlKey) mods.push('Ctrl');
+    if (e.altKey) mods.push('Alt');
+    if (e.shiftKey) mods.push('Shift');
+    if (e.metaKey) mods.push('Meta');
+    binding = mods.join('+') + '+' + e.code;
   }
   const container = slot.parentElement;
   const action = container.dataset.action;
   const slotIndex = Array.prototype.indexOf.call(container.querySelectorAll('.hotkey-key'), slot);
   // Клавиша заменяет значение нажатого слота; если та же клавиша была
   // на другом слоте того же действия — тот слот опустошается
-  hotkeys[action] = hotkeys[action].map((k, i) => (i === slotIndex ? e.code : (k === e.code ? null : k)));
+  hotkeys[action] = hotkeys[action].map((k, i) => (i === slotIndex ? binding : (k === binding ? null : k)));
   window.windowControls.saveSettings({ hotkeys });
   renderHotkeySlots();
 }, true);
