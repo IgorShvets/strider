@@ -435,6 +435,7 @@ function onPathEditKeydown(e) {
   if (e.key === 'Backspace') {
     e.preventDefault();
     backspacePathSegment();
+    applyEditedPathToPanes();
     updatePathSuggestions();
     logPathEdit(`после Backspace | путь: ${pathEditInput.value}`);
     return;
@@ -472,19 +473,58 @@ function backspacePathSegment() {
   // m[1] — всё до последнего разделителя включительно; его длина —
   // позиция среза (m.index здесь не подходит: он всегда 0)
   if (m && m[1].length < start) {
-    // стираем сегмент целиком (всё после последнего разделителя).
-    // Хвостовой разделитель тоже убираем: иначе одно нажатие стирало бы
-    // каталог, а следующее — только висящий «\», и каталог обходился бы
-    // в два нажатия.
-    let prefix = m[1];
-    if (prefix.length > 1 && /[\\/]$/.test(prefix)) prefix = prefix.slice(0, -1);
-    pathEditInput.value = prefix + v.slice(end);
-    pathEditInput.setSelectionRange(prefix.length, prefix.length);
+    // стираем имя каталога целиком, но сам разделитель оставляем:
+    // после каждого стирания путь заканчивается на «\» (или «/»)
+    pathEditInput.value = m[1] + v.slice(end);
+    pathEditInput.setSelectionRange(m[1].length, m[1].length);
+  } else if (m) {
+    // путь заканчивается на разделитель: стираем имя перед ним,
+    // разделитель остаётся на месте
+    const base = before.slice(0, start - 1);
+    const m2 = base.match(/^(.*[\\/])([^\\/]*)$/);
+    if (m2) {
+      pathEditInput.value = m2[1] + v.slice(end);
+      pathEditInput.setSelectionRange(m2[1].length, m2[1].length);
+    } else {
+      // стирать уже нечего — обычный посимвольный Backspace
+      pathEditInput.value = before.slice(0, start - 1) + v.slice(end);
+      pathEditInput.setSelectionRange(start - 1, start - 1);
+    }
   } else {
     // стирать уже нечего — обычный посимвольный Backspace
     pathEditInput.value = before.slice(0, start - 1) + v.slice(end);
     pathEditInput.setSelectionRange(start - 1, start - 1);
   }
+}
+
+// При стирании каталога BackSpace'ом синхронизируем панели так же,
+// как при обычной навигации («Курсор влево»): оставшийся путь становится
+// путём средней части, в левой части показываем его родительский каталог.
+// Пустой путь или корень синхронизировать не нужно — стирать уже нечего,
+// редактирование продолжается.
+function applyEditedPathToPanes() {
+  let p = String(pathEditInput.value || '').replace(/[\\/]+$/, '');
+  if (/^[A-Za-z]:$/.test(p)) p += '\\';
+  if (!p || isRootDir(p)) return;
+  const snapshot = pathEditInput.value;
+  window.windowControls.pathExists(p).then((exists) => {
+    if (!exists) return;
+    // пока ждали ответа, пользователь мог продолжить стирать —
+    // не мешаем состоянию, которое уже устарело
+    if (pathEditInput.value !== snapshot) return;
+    rememberCursorPos(currentDir);
+    // имя папки, которую только что стёрли: в незнакомом родителе
+    // курсор встанет на неё — как при обычном движении «влево»
+    const exitedName = baseNameOf(currentDir);
+    currentDir = p;
+    showCenterDir(currentDir, exitedName);
+    // левая колонка: содержимое родительского каталога (корень — диски)
+    window.windowControls.listParentOf(currentDir).then((entries) => {
+      renderDirList('pane-left', entries);
+      markCurrentDirInLeftPane();
+    });
+    updatePathBar();
+  });
 }
 
 // Подтверждение введённого пути: проверяем, что он существует,
@@ -541,8 +581,9 @@ function updatePathSuggestions() {
     return;
   }
   window.windowControls.listDirectory(parent).then((entries) => {
+    // в подсказках пути показываем только каталоги — файлы в путь не входят
     const matches = entries.filter(
-      (en) => en.name.toLowerCase().startsWith(prefix.toLowerCase())
+      (en) => en.isDirectory && en.name.toLowerCase().startsWith(prefix.toLowerCase())
     );
     showPathSuggestions(matches);
   }).catch(() => hidePathSuggestions());
