@@ -445,7 +445,15 @@ function onPathEditKeydown(e) {
     return;
   }
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-    if (!pathSuggestEntries.length) return;
+    if (!pathSuggestEntries.length) {
+      // по нажатию «вниз» с фокусом в строке пути показываем подсказки,
+      // даже если вводить имя ещё не начали
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        updatePathSuggestions(true);
+      }
+      return;
+    }
     e.preventDefault();
     movePathSuggestSelection(e.key === 'ArrowDown' ? 1 : -1);
   }
@@ -573,14 +581,16 @@ function confirmPathEdit() {
   });
 }
 
-// При наборе имени показываем существующие файлы/папки каталога,
-// в котором находится недособранный последний сегмент пути.
-function updatePathSuggestions() {
+// При наборе имени показываем существующие каталоги, в котором
+// находится недособранный последний сегмент пути. По нажатию «вниз»
+// подсказки открываются принудительно (showAllDirs=true) — даже когда
+// имя ещё не вводится и показываются все каталоги родителя.
+function updatePathSuggestions(showAllDirs) {
   const v = pathEditInput.value;
   const i = Math.max(v.lastIndexOf('\\'), v.lastIndexOf('/'));
   const parent = i >= 0 ? v.slice(0, i) : '';
   const prefix = v.slice(i + 1);
-  if (!prefix || !parent) {
+  if ((!prefix && !showAllDirs) || !parent) {
     hidePathSuggestions();
     return;
   }
