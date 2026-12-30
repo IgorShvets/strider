@@ -421,7 +421,11 @@ function onPathEditKeydown(e) {
   if (e.key === 'Enter') {
     e.preventDefault();
     if (pathSuggestEntries.length && pathSuggestIndex >= 0) {
+      const en = pathSuggestEntries[pathSuggestIndex];
       applySuggestion(pathSuggestIndex);
+      // выбор подсказки-каталога сразу ведёт в этот каталог —
+      // штатная навигация, как при подтверждении введённого пути
+      if (en && en.isDirectory) confirmPathEdit();
     } else {
       confirmPathEdit();
     }
