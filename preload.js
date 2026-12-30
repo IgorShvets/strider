@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('windowControls', {
   listStartupParent: () => ipcRenderer.invoke('list-startup-parent'),
   listStartup: () => ipcRenderer.invoke('list-startup'),
   listDirectory: (dir) => ipcRenderer.invoke('list-directory', dir),
+  pathExists: (p) => ipcRenderer.invoke('path-exists', p),
   listParentOf: (dir) => ipcRenderer.invoke('list-parent-of', dir),
   listFonts: () => ipcRenderer.invoke('list-fonts'),
   setFontFamily: (family) => ipcRenderer.send('set-font-family', family),
@@ -19,4 +20,5 @@ contextBridge.exposeInMainWorld('windowControls', {
   setFontSize: (size) => ipcRenderer.send('set-font-size', size),
   onFontSize: (cb) => ipcRenderer.on('apply-font-size', (_e, size) => cb(size)),
   onHotkeysChanged: (cb) => ipcRenderer.on('hotkeys-changed', (_e, hotkeys) => cb(hotkeys)),
+  logPathEdit: (line) => ipcRenderer.send('path-edit-log', line),
 });

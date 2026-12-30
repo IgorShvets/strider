@@ -62,6 +62,13 @@ ipcMain.on('window-close', (e) => {
   BrowserWindow.fromWebContents(e.sender)?.close();
 });
 
+// Временный лог действий с редактированием строки пути.
+// Файл PATH_EDIT_LOG.txt — удалить после отладки!
+const pathEditLogFile = path.join(__dirname, 'PATH_EDIT_LOG.txt');
+ipcMain.on('path-edit-log', (_e, line) => {
+  try { fs.appendFileSync(pathEditLogFile, line + '\n'); } catch (_) {}
+});
+
 ipcMain.on('set-opacity', (_e, value) => {
   // Прозрачность всего интерфейса: применяем ко всем окнам
   currentOpacity = Math.min(1, Math.max(0.3, value / 100));
@@ -158,6 +165,16 @@ ipcMain.handle('list-startup', () => {
       .sort((a, b) => (Number(b.isDirectory) - Number(a.isDirectory)) || a.name.localeCompare(b.name));
   } catch (_) {
     return [];
+  }
+});
+
+// Проверка существования пути (редактирование строки пути: введённый
+// текст проверяется перед переходом).
+ipcMain.handle('path-exists', (_e, p) => {
+  try {
+    return fs.existsSync(String(p || ''));
+  } catch (_) {
+    return false;
   }
 });
 

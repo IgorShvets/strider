@@ -144,6 +144,9 @@ setupListFocusNavigation('pane-left');
 // Единственный обработчик клавиатуры для списков.
 // Сравниваем по event.code (физический код клавиши) — не зависит от раскладки.
 document.addEventListener('keydown', (e) => {
+  // пока фокус в текстовом поле (например, редактирование пути),
+  // горячие клавиши не срабатывают
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   const up = (listHotkeys.cursorUp || []).includes(e.code);
   const down = (listHotkeys.cursorDown || []).includes(e.code);
   const left = (listHotkeys.cursorLeft || []).includes(e.code);
@@ -279,13 +282,324 @@ function markCurrentDirInLeftPane() {
 }
 
 // Строка пути под заголовком: показывает путь текущего каталога
-// (содержимого средней колонки). Полное дублируется в title — на случай,
-// если путь не помещается и обрезается многоточием.
+// (содержимого средней колонки) кликабельными сегментами. Клик по
+// сегменту открывает этот каталог в средней колонке; в левой колонке
+// появляется его родитель. Клик по корневому сегменту — как при
+// движении «выше корня»: фокус уходит в левую колонку.
 function updatePathBar() {
   const bar = document.getElementById('pathbar');
   if (!bar) return;
-  bar.textContent = currentDir || '';
+  // удаляем только сегменты пути. НЕ bar.textContent = '' — это
+  // удалило бы из DOM поле ввода (оно потомок строки), и оно стало бы
+  // «призрачным»: невидимым, без фокуса, а класс .editing скрывал бы
+  // сегменты — строка выглядела бы пустой навсегда.
+  bar.querySelectorAll('.path-seg, .path-sep').forEach((el) => el.remove());
   bar.title = currentDir || '';
+  const parts = String(currentDir || '').split(/[\\/]+/).filter(Boolean);
+  if (!parts.length) return;
+  const isWin = /^[A-Za-z]:$/.test(parts[0]);
+  const sep = isWin ? '\\' : '/';
+  parts.forEach((name, i) => {
+    if (i > 0) {
+      const s = document.createElement('span');
+      s.className = 'path-sep';
+      s.textContent = sep;
+      bar.appendChild(s);
+    }
+    const span = document.createElement('span');
+    span.className = 'path-seg';
+    span.textContent = name;
+    // префикс пути до этого сегмента включительно
+    span.dataset.path = isWin
+      ? (i === 0 ? parts[0] + '\\' : parts.slice(0, i + 1).join('\\'))
+      : '/' + parts.slice(0, i + 1).join('/');
+    span.title = span.dataset.path;
+    bar.appendChild(span);
+  });
+}
+
+// Клик по сегменту строки пути: переход в этот каталог.
+// Клик по пустому месту строки и правая кнопка мыши — переход
+// в режим редактирования пути текстом.
+document.getElementById('pathbar').addEventListener('click', (e) => {
+  if (e.target.id === 'pathbar') {
+    startPathEdit();
+    return;
+  }
+  const seg = e.target.closest('.path-seg');
+  if (!seg || !seg.dataset.path) return;
+  const p = seg.dataset.path;
+  rememberCursorPos(currentDir);
+  // корневой сегмент: как при движении «выше корня» — фокус в левую колонку
+  if (isRootDir(p)) {
+    listNav['pane-left'].focusFirst();
+    return;
+  }
+  currentDir = p;
+  showCenterDir(currentDir);
+  // левая колонка: родитель открытый каталог
+  window.windowControls.listParentOf(currentDir).then((entries) => {
+    renderDirList('pane-left', entries);
+    markCurrentDirInLeftPane();
+  });
+  updatePathBar();
+});
+document.getElementById('pathbar').addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  startPathEdit();
+});
+
+// ─── Режим редактирования строки пути ───────────────────────────────
+// Правая кнопка мыши по строке пути (или левая — по её пустому месту)
+// включает редактирование: путь правится текстом. Backspace стирает
+// каталоги целыми объектами (не по буквам); при наборе имени появляется
+// выпадающий список существующих файлов и папок текущего каталога.
+// Вставленный путь проверяется и затем обрабатывается штатно.
+
+let pathEditInput = null;
+let pathSuggestBox = null;
+let pathSuggestEntries = [];
+let pathSuggestIndex = -1;
+
+function ensurePathEditUI() {
+  if (pathEditInput) return;
+  const bar = document.getElementById('pathbar');
+  pathEditInput = document.createElement('input');
+  pathEditInput.id = 'path-edit';
+  pathEditInput.spellcheck = false;
+  pathEditInput.style.display = 'none';
+  pathEditInput.addEventListener('input', () => { updatePathSuggestions(); logPathEdit('ввод текста'); });
+  pathEditInput.addEventListener('keydown', onPathEditKeydown);
+  pathEditInput.addEventListener('blur', stopPathEdit);
+  bar.appendChild(pathEditInput);
+
+  pathSuggestBox = document.createElement('div');
+  pathSuggestBox.id = 'path-suggest';
+  pathSuggestBox.addEventListener('mousedown', (e) => {
+    const item = e.target.closest('.path-suggest-item');
+    if (!item) return;
+    e.preventDefault(); // не отдаём фокус полю ввода
+    applySuggestion(Number(item.dataset.idx));
+  });
+  document.body.appendChild(pathSuggestBox);
+}
+
+// Временное логирование действий с путём (файл PATH_EDIT_LOG.txt, удалить потом)
+function logPathEdit(action) {
+  try {
+    const v = pathEditInput ? pathEditInput.value : '';
+    const t = new Date().toISOString().slice(11, 23);
+    window.windowControls.logPathEdit(`${t} ${action} | путь: ${v}`);
+  } catch (_) {}
+}
+
+function startPathEdit() {
+  ensurePathEditUI();
+  const bar = document.getElementById('pathbar');
+  bar.classList.add('editing');
+  pathEditInput.style.display = '';
+  pathEditInput.value = currentDir || '';
+  pathEditInput.focus();
+  // курсор в конец пути: Backspace затем стирает каталоги по одному,
+  // а не вырезает весь путь сразу (как это было с выделением всего)
+  pathEditInput.setSelectionRange(pathEditInput.value.length, pathEditInput.value.length);
+  logPathEdit('старт редактирования');
+  updatePathSuggestions();
+}
+
+function stopPathEdit() {
+  hidePathSuggestions();
+  if (!pathEditInput) return;
+  pathEditInput.style.display = 'none';
+  const bar = document.getElementById('pathbar');
+  if (bar) bar.classList.remove('editing');
+  updatePathBar();
+}
+
+function onPathEditKeydown(e) {
+  logPathEdit(`клавиша: ${e.key}`);
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (pathSuggestEntries.length && pathSuggestIndex >= 0) {
+      applySuggestion(pathSuggestIndex);
+    } else {
+      confirmPathEdit();
+    }
+    return;
+  }
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    stopPathEdit();
+    return;
+  }
+  if (e.key === 'Backspace') {
+    e.preventDefault();
+    backspacePathSegment();
+    updatePathSuggestions();
+    logPathEdit(`после Backspace | путь: ${pathEditInput.value}`);
+    return;
+  }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (!pathSuggestEntries.length) return;
+    e.preventDefault();
+    movePathSuggestSelection(e.key === 'ArrowDown' ? 1 : -1);
+  }
+}
+
+// Backspace стирает каталог как объект: удаляется последний сегмент пути
+// (всё после последнего разделителя, включая недописанный сегмент).
+// Если сегмент стирать не из чего — обычный посимвольный Backspace.
+function backspacePathSegment() {
+  const v = pathEditInput.value;
+  let start = pathEditInput.selectionStart;
+  const end = pathEditInput.selectionEnd;
+  if (start !== end) {
+    pathEditInput.value = v.slice(0, start) + v.slice(end);
+    start = end = start;
+  }
+  if (start === 0) return;
+  const before = v.slice(0, start);
+  // стирать только каталоги, до корня: путь заканчивается на \ или /
+  if (/^[\\/]$/.test(before)) return;
+  // корень диска (C: или C:\) → сводим к голому корню (\ или /)
+  if (/^[A-Za-z]:[\\/]?$/.test(before)) {
+    if (start !== before.length) return; // курсор не в конце — не трогаем
+    pathEditInput.value = '\\'; // виндовый корень диска — одна \
+    pathEditInput.setSelectionRange(1, 1);
+    return;
+  }
+  const m = before.match(/^(.*[\\/])([^\\/]*)$/);
+  // m[1] — всё до последнего разделителя включительно; его длина —
+  // позиция среза (m.index здесь не подходит: он всегда 0)
+  if (m && m[1].length < start) {
+    // стираем сегмент целиком (всё после последнего разделителя).
+    // Хвостовой разделитель тоже убираем: иначе одно нажатие стирало бы
+    // каталог, а следующее — только висящий «\», и каталог обходился бы
+    // в два нажатия.
+    let prefix = m[1];
+    if (prefix.length > 1 && /[\\/]$/.test(prefix)) prefix = prefix.slice(0, -1);
+    pathEditInput.value = prefix + v.slice(end);
+    pathEditInput.setSelectionRange(prefix.length, prefix.length);
+  } else {
+    // стирать уже нечего — обычный посимвольный Backspace
+    pathEditInput.value = before.slice(0, start - 1) + v.slice(end);
+    pathEditInput.setSelectionRange(start - 1, start - 1);
+  }
+}
+
+// Подтверждение введённого пути: проверяем, что он существует,
+// и затем обрабатываем штатно — по логике строки пути.
+function confirmPathEdit() {
+  const raw = pathEditInput.value.trim();
+  if (!raw) {
+    stopPathEdit();
+    return;
+  }
+  let p = raw.replace(/[\\/]+$/, '');
+  if (!p) {
+    // путь свёлся к голому \ или / — это корень: как «выше корня»
+    stopPathEdit();
+    rememberCursorPos(currentDir);
+    listNav['pane-left'].focusFirst();
+    return;
+  }
+  if (/^[A-Za-z]:$/.test(p)) p += '\\';
+  window.windowControls.pathExists(p).then((exists) => {
+    if (!exists) {
+      // кратковременно подсвечиваем строку пути — путь не найден
+      const bar = document.getElementById('pathbar');
+      bar.classList.add('path-invalid');
+      setTimeout(() => bar.classList.remove('path-invalid'), 600);
+      return;
+    }
+    stopPathEdit();
+    rememberCursorPos(currentDir);
+    if (isRootDir(p)) {
+      // корень: как при движении «выше корня» — фокус в левую колонку
+      listNav['pane-left'].focusFirst();
+      return;
+    }
+    currentDir = p;
+    showCenterDir(currentDir);
+    window.windowControls.listParentOf(currentDir).then((entries) => {
+      renderDirList('pane-left', entries);
+      markCurrentDirInLeftPane();
+    });
+    updatePathBar();
+  });
+}
+
+// При наборе имени показываем существующие файлы/папки каталога,
+// в котором находится недособранный последний сегмент пути.
+function updatePathSuggestions() {
+  const v = pathEditInput.value;
+  const i = Math.max(v.lastIndexOf('\\'), v.lastIndexOf('/'));
+  const parent = i >= 0 ? v.slice(0, i) : '';
+  const prefix = v.slice(i + 1);
+  if (!prefix || !parent) {
+    hidePathSuggestions();
+    return;
+  }
+  window.windowControls.listDirectory(parent).then((entries) => {
+    const matches = entries.filter(
+      (en) => en.name.toLowerCase().startsWith(prefix.toLowerCase())
+    );
+    showPathSuggestions(matches);
+  }).catch(() => hidePathSuggestions());
+}
+
+function showPathSuggestions(entries) {
+  pathSuggestEntries = entries;
+  pathSuggestIndex = -1;
+  renderPathSuggestions();
+}
+
+function renderPathSuggestions() {
+  if (!pathSuggestEntries.length) {
+    hidePathSuggestions();
+    return;
+  }
+  pathSuggestBox.textContent = '';
+  pathSuggestEntries.forEach((en, idx) => {
+    const div = document.createElement('div');
+    div.className = 'path-suggest-item' + (idx === pathSuggestIndex ? ' active' : '');
+    div.dataset.idx = idx;
+    div.textContent = en.name;
+    pathSuggestBox.appendChild(div);
+  });
+  const r = document.getElementById('pathbar').getBoundingClientRect();
+  pathSuggestBox.style.display = 'block';
+  pathSuggestBox.style.left = r.left + 'px';
+  pathSuggestBox.style.top = r.bottom + 'px';
+  pathSuggestBox.style.minWidth = Math.max(r.width, 220) + 'px';
+}
+
+function hidePathSuggestions() {
+  pathSuggestEntries = [];
+  pathSuggestIndex = -1;
+  if (pathSuggestBox) pathSuggestBox.style.display = 'none';
+}
+
+function movePathSuggestSelection(d) {
+  if (!pathSuggestEntries.length) return;
+  pathSuggestIndex = (pathSuggestIndex + d + pathSuggestEntries.length) % pathSuggestEntries.length;
+  renderPathSuggestions();
+  const act = pathSuggestBox.querySelector('.active');
+  if (act) act.scrollIntoView({ block: 'nearest' });
+}
+
+// Подстановка выбранного предложения: имя целиком; у каталогов
+// добавляется разделитель, чтобы можно было продолжать набор.
+function applySuggestion(idx) {
+  const en = pathSuggestEntries[idx];
+  if (!en) return;
+  const v = pathEditInput.value;
+  const i = Math.max(v.lastIndexOf('\\'), v.lastIndexOf('/'));
+  const sep = v.includes('\\') ? '\\' : '/';
+  const parent = i >= 0 ? v.slice(0, i + 1) : '';
+  pathEditInput.value = parent + en.name + (en.isDirectory ? sep : '');
+  pathEditInput.focus();
+  updatePathSuggestions();
 }
 
 // «Курсор вправо» в средней колонке: вход в выбранный каталог.

@@ -12,6 +12,7 @@ window.THEMES.dark = {
   // строка пути под заголовком
   '--color-pathbar-bg': '#252525',
   '--color-pathbar-text': '#8f8f8f',
+  '--color-pathbar-text-hover': '#c8c8c8',
   '--color-titlebar-grad-1': '#4a4a4a',
   '--color-titlebar-grad-2': '#3a3a3a',
   '--color-titlebar-grad-3': '#303030',
